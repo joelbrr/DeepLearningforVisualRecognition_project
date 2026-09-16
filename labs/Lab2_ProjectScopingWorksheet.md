@@ -99,7 +99,7 @@ State both the expected result and your reasoning. A hypothesis may turn out to 
 
 > “We expect ___ because ___.”
 
-We expect data augmentation to improve performance on images where the background conflicts with the object, because increasing visual variation during training may reduce the model’s dependence on the strongest background correlations.  
+We expect data augmentation to improve performance on images where the background conflicts with the object, because increasing visual variation during training may reduce the model’s dependence on the strongest background correlations. The more interesting result would be wether the model becomes less sensitive to backgrouund changes.  
 
 ---
 
@@ -155,9 +155,9 @@ Propose a training/validation/test split. Explain what must be grouped to preven
 
 | Split | Approximate size | Purpose |
 |---|---:|---|
-| Training | | Fit model parameters |
-| Validation | | Select models and settings |
-| Test | | Final evaluation only |
+| Training | Provided training data | Fit model parameters |
+| Validation | Provided validation data | Select models and settings |
+| Test | Provided test sets | Final evaluation only |
 
 **Grouping or leakage constraints:**
 It is important that the model doesn´t see any variation from the images that are from the test set. So, images in test set with their variations are prohibited to be used.
@@ -168,9 +168,9 @@ Do not rely only on the dataset description. Record at least three observations 
 
 | Observation | Why it may matter |
 |---|---|
-| 1. | |
-| 2. | |
-| 3. | |
+| 1. Foreground and background can provide different signals | The classifier may use background information as a shortcut |
+| 2. Backgrounds can be changed while foreground information is preserved  | This allows us to test whether the model is sensitive to the background |
+| 3. Background can occupy a large portion of an image | A large background region may provide an easier predictive signal than subtle object features |
 
 Potential issues to consider: duplicates, label noise, class imbalance, image quality, shortcuts or background cues, domain shift, and unrepresentative data.
 
@@ -187,19 +187,20 @@ Using a pretrained or plug-and-play model is acceptable as a **starting baseline
 **Baseline model or method:**
 
 **What will be trained or fine-tuned?**
+Initialize ResNet-18 with pretrained ImageNet weights, replce the final fully connected lyer with  9-class classifier, train the classification head initially, if necessary, fine-tune additional layers after establishing the baseline.
 
 **Why is this the simplest baseline that can answer your question?**
-
+ResNet-18 is widely used, simple to reproduce, suitable for image clssification, comptible with Grad-CAM, simple enough that the focus remains on background dependence, rather than architecture design.
 ## 13. Plan a small experiment ladder
 
 Each experiment should change one main conceptual factor while keeping other important choices fixed. Complete the rows the best you can at this stage, but be aware that the experiments will change once you start working on your project and acquire more knowledge - that is completely normal and expected.
 
 | Experiment | Main change from baseline | Question answered | Evidence to collect |
 |---|---|---|---|
-| **E0: Baseline** | — | How well does the basic approach work? | |
-| **E1** | | | |
-| **E2** | | | |
-| **E3 / extension** | | | |
+| **E0** | Standard pretrained ResNet-18 | How strongly does a normal classifier depend on background? | Accuracy for each evaluation condition, confusion matrix, background gap |
+| **E1** |  Random crop, horizontal flip and modest color augmentation| Does ordinary augmentation reduce background reliance? | Same metrics as E0, particularly performance under changed backgrounds |
+| **E2** | Stronger augmentation such as RandAugment | Does greater visual variation further improve robustness? | Overall accuracy and background robustness gap |
+| **E3 / extension** | CutMix or another targeted spatial augmentation | Does an augmentation that changes larger image regions reduce shortcut reliance more effectively? | Accuracy under background changes, gap measurements and qualitative analysis |
 
 **What should remain fixed so the comparison is fair?**
 
@@ -215,18 +216,27 @@ You will learn in detail about evaluation methods and metrics in Week 4. For now
 
 | Evaluation component | Choice | Why is it appropriate? |
 |---|---|---|
-| Primary metric | | |
-| Secondary metric(s) | | |
-| Per-class, subgroup, or robustness analysis | | |
-| Qualitative examples or error analysis | | |
+| Primary metric | Background performance gap | Directly measures sensitivity to background changes |
+| Secondary metric(s) | Overall accuracy and accuracy for each evaluation condition | Shows whether robustness improvements come at the cost of standard classification accuracy |
+| Per-class, subgroup, or robustness analysis | Accuracy on different foreground/background conditions | Directly measures how predictions change when background information changes |
+| Qualitative examples or error analysis | Grad-CAM visualizations and representative correct/incorrect predictions | Helps investigate whether the model focuses on the object or surrounding background |
 
+Why use Grad-CAM?
+Grad-CAM produces a coarse localization map showing regions that are important for the model's class prediction. It does not modify or retrain the model. We can compare Grad-CAM visualizations between the baseline and augmented models.
 ## 15. What evidence would answer the research question?
 
 Do not define project success only as reaching a particular score. Explain what comparison, pattern, or analysis would let you draw a credible conclusion — even if the hypothesis is not supported.
+Our research question would be supported if augmentation improves the model's performance when the background is changed, while maintaining comparable performance on the standard/original condition.
 
 **When will you use the test set?**
 
----
+Only after:
+
+selecting the augmentation strategy;
+selecting relevant hyperparameters using the training/development data;
+deciding the main comparisons.
+
+The final evaluation data will then be used for the final reported comparison.
 
 # Part 6 — Scope, Resources, and Risk
 
@@ -236,20 +246,40 @@ What is the smallest complete investigation your group can finish and analyse by
 
 It should include a working baseline, one meaningful controlled comparison, suitable evaluation, and error analysis.
 
+The minimum viable project is:
+
+- download and inspect ImageNet-9;
+- train one ImageNet-pretrained ResNet-18 baseline;
+- evaluate it under the available foreground/background conditions;
+- measure the background performance gap;
+- compare the baseline against one augmentation strategy;
+- create Grad-CAM visualizations for representative success and failure cases;
+- analyse whether augmentation changes performance particularly when the background is changed.
+
+This is enough to produce a complete research investigation even if the more advanced experiments are not completed.
+
 ## 17. Optional extension
 
 If the minimum project succeeds early, what research-like method, additional hypothesis, robustness test, or broader analysis could you add?
+
+Possible extension:
+
+Compare several augmentation strategies:
+
+standard augmentation vs. RandAugment vs. CutMix.
+
+A stronger extension would be to investigate a background-specific intervention, where the training process explicitly disrupts the relationship between foreground and background.
 
 ## 18. Feasibility and resources
 Some of these questions are hard to answer at this stage. You are encouraged to start experimenting already now.
 
 | Question | Answer |
 |---|---|
-| Do you need more compute that what Google Colab provides? | |
-| Rough duration of one training run | |
-| How many runs may be needed? | |
-| Is annotation tooling needed, and if yes, is it available? | |
-| What must you verify this week? | |
+| Do you need more compute that what Google Colab provides? | Probably no for ResNet-18, although this should be verified with an initial training run. |
+| Rough duration of one training run | To be measured during the initial setup. |
+| How many runs may be needed? | Approximately 3–4 experimental configurations, preferably with multiple seeds if time allows. |
+| Is annotation tooling needed, and if yes, is it available? | No. The Backgrounds Challenge already provides the relevant dataset structure and evaluation variations. |
+| What must you verify this week? | Dataset download/loading, exact dataset organization |
 
 ## 19. What is the biggest risk?
 
@@ -260,13 +290,15 @@ Some of these questions are hard to answer at this stage. You are encouraged to 
 - [ ] Baseline implementation may not work
 - [ ] Research question is too broad or vague
 - [ ] Group lacks required domain knowledge
-- [ ] Other: ______________________________
+- [ ] Other: The research question may become too broad, or generic augmentation may not actually reduce background reliance.
 
 **Risk:**
+Generic augmentations such as flipping, rotation, cropping or brightness changes may improve regularization without actually breaking the relationship between foreground and background.
 
 **Fallback or mitigation:**
+If ordinary augmentation produces little change, that becomes an important experimental result.
 
----
+We can then compare it with a more targeted spatial augmentation such as CutMix or another controlled intervention that changes the context surrounding the object.
 
 # Part 7 — Related Work and Next Steps
 
@@ -276,17 +308,17 @@ Use Google Scholar or references associated with the dataset. At this stage, foc
 
 | Title and link | Task/data | Method and baseline | Evaluation | What we can learn or test differently |
 |---|---|---|---|---|
-| 1. | | | | |
-| 2. | | | | |
-| 3. | | | | |
+| 1. Selvaraju et al. — “Grad-CAM: Visual Explanations From Deep Networks via Gradient-Based Localization” (ICCV 2017) | | | | |
+| 2. Xiao et al. — “Noise or Signal: The Role of Image Backgrounds in Object Recognition” (ICLR 2021) | | | | |
+| 3. Geirhos et al. — “Shortcut Learning in Deep Neural Networks” (2020) | | | | |
 
 ## 21. Open questions for the TA
 
 List up to three questions that block or materially affect your project plan.
 
-1.  
-2.  
-3.  
+1. Is comparing standard augmentation with a stronger augmentation strategy sufficiently research-oriented, or should we include a background-specific intervention as the primary experiment?
+2. What should be our primary quantitative measure of background reliance: the difference between the original and changed-background conditions, or another metric recommended for the Backgrounds Challenge?
+3. Is Grad-CAM sufficient as qualitative evidence of model attention, or would the TA recommend adding a quantitative foreground/background occlusion experiment?
 
 ---
 
