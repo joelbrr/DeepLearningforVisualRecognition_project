@@ -1,0 +1,116 @@
+{
+  "images_per_variant": {
+    "original": 4050,
+    "only_fg": 4050,
+    "no_fg": 4050,
+    "only_bg_b": 4050,
+    "only_bg_t": 4050,
+    "mixed_same": 4050,
+    "mixed_rand": 4050,
+    "mixed_next": 4050
+  },
+  "images_per_class": {
+    "original": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "only_fg": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "no_fg": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "only_bg_b": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "only_bg_t": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "mixed_same": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "mixed_rand": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ],
+    "mixed_next": [
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450,
+      450
+    ]
+  },
+  "variants_paired_with_original_by_fg_id": [
+    "original",
+    "only_fg",
+    "no_fg",
+    "mixed_same",
+    "mixed_rand",
+    "mixed_next"
+  ],
+  "only_bg_t_ids_shared_with_original": 1516,
+  "unique_test_image_ids": 6584,
+  "fg_area_overall_pct": {
+    "mean": 38.5,
+    "median": 35.9
+  }
+}

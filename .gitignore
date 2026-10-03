@@ -1,0 +1,20 @@
+# Data: never commit (the test tarball alone is 280 MB; GitHub rejects files > 100 MB)
+backgrounds_challenge_data/
+*.tar.gz
+/data/
+
+# Model weights / checkpoints (large; keep them on Kaggle / Drive)
+*.pt
+*.pth
+*.ckpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
