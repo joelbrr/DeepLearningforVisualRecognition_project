@@ -364,12 +364,12 @@ on Kaggle, with GrabCut masks).
 - [ ] Iteration 1: within-class object-size analysis (planned in docs/EXPERIMENTS.md)
 - [x] D-006: ResNet-50 for everything (accepted 2026-10-03)
 - [ ] Group sign-off on D-003 (training data), D-004 (validation split), D-005 (V1 init)
-- [ ] Rebuild IN-9 train on Kaggle (D-003): step 3 selection script ready (`src/data/build_in9.py`, D-012);
-  next: run it on Kaggle, then step 2 (preprocessing) and step 4 (GrabCut + Only-BG-T)
+- [x] D-003 step 3: train/val selection run on Kaggle (45,405 train + 4,050 val, D-012)
+- [ ] D-003 step 2 (how the 224×224 test images were made) and step 4 (GrabCut + Only-BG-T)
 - [ ] Fine-tune ResNet-50 on rebuilt IN-9 Original → first fine-tuned BG-Gap number
 - [ ] Adversarial-background challenge accuracy (needs GPU)
-- [x] Check pretraining leakage (F-06 revised): only ~4% of test images are in ILSVRC-2012 train
-- [ ] Seen/unseen sensitivity check once the exact overlap list exists (D-011, revised)
+- [x] Check pretraining leakage (F-06 revised): exactly 155/6,584 test images (2.4%) are in ILSVRC-2012 train
+- [x] Seen/unseen sensitivity check (Iteration 0b): leakage moves any metric by ≤ 0.25 pp
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)
 - ~~Seeds per condition and how we report spread~~ → D-008 (3 seeds + paired bootstrap CI)

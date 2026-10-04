@@ -158,6 +158,62 @@ Secondary analyses (post hoc, *not* predicted in advance):
 
 ---
 
+## Iteration 0b — Does pretraining leakage distort our metrics?   (runs: E001–E003, analysis only)
+
+*Hypotheses and predictions written 2026-10-04, before looking at any seen/unseen number.*
+
+**OBSERVATION.** 155 of the 6,584 test images (2.4%) are in ILSVRC-2012 train, so our pretrained
+backbones trained on them: 98 foregrounds and 101 backgrounds (F-06, exact list in
+`results/in9_rebuild/test_overlap.csv`). We bounded the effect at ≤ 2.4 pp per accuracy; now we measure it.
+
+**HYPOTHESIS.**
+- *H-obj:* pretraining memorised the seen *objects* → Original / Only-FG / Mixed-* accuracy is higher on
+  seen foregrounds, while the BG-Gap barely changes (object memory helps Mixed-Same and Mixed-Rand alike).
+- *H-bg:* pretraining memorised the seen *backgrounds* → Only-BG-T accuracy is higher on seen backgrounds.
+- *H-none:* no detectable memorisation; seen and unseen agree within their CIs.
+
+**PREDICTION.**
+- What matters for our claims: every metric computed on unseen images only differs from the all-images
+  value by **< 0.5 pp**, whichever hypothesis holds (the seen share is 2.4%).
+- Seen vs unseen: we expect H-obj to show up mildly on Original (seen ≈ 98–100% vs ≈ 95%), but with only
+  98 seen images the CI is about ±5 pp, so we may not be able to tell H-obj from H-none.
+
+**INTERVENTION.** None. Split each variant's stored predictions into seen / unseen images (by foreground
+ID; by background ID for Only-BG-*).
+
+**CONTROLS.** Same models, same images. *Not controlled:* seen and unseen images may differ in other ways
+(e.g. class mix, difficulty), so a seen–unseen gap is not purely memorisation; Mixed-* backgrounds may
+themselves be seen, but their identity is unknown for Mixed-Same/Rand (F-04).
+
+**RESULT.** (2026-10-04, `python -m src.eval.leakage`, full table in `results/leakage_check.csv`)
+
+| | E001 RN-50 V1 | E002 RN-18 V1 | E003 RN-50 V2 |
+|---|---|---|---|
+| Largest change of any metric when seen images are removed (all − unseen) | 0.22 pp | 0.25 pp | 0.19 pp |
+| BG-Gap: all → unseen only | 7.38 → 7.31 | 10.72 → 10.48 | 5.48 → 5.31 |
+| Original: seen − unseen [95% CI] | +1.5 [−2.2, +4.6] | +0.6 [−4.0, +4.7] | −0.8 [−5.1, +2.6] |
+| BG-Gap: seen − unseen [95% CI] | +2.9 [−5.3, +11.1] | +9.9 [+0.1, +20.0] | +6.9 [+0.5, +13.5] |
+| BG-Gap of unseen, reweighted to the seen class mix | 7.5 | 10.4 | 5.2 |
+
+- **Main prediction ✓.** Removing the seen images moves every metric by ≤ 0.25 pp (predicted < 0.5).
+- **H-obj ✗.** Seen images are *not* easier: Original is within ±1.5 pp with CIs spanning 0, and several
+  variants (Only-FG, Mixed-Rand, Mixed-Next) are lower on seen images.
+- **Unexpected:** seen foregrounds have a *larger* BG-Gap in all three models (CIs exclude 0 for E002 and
+  E003, barely). Not explained by class mix (seen images are spread evenly, 9–17 per class, and
+  reweighting changes nothing).
+
+**INTERPRETATION.**
+1. *Pretraining leakage is negligible for every claim we make* (≤ 0.25 pp). This closes the concern
+   behind D-011: one sentence and this table in the report's appendix are enough.
+2. *No evidence that memorisation makes seen images easier* (H-obj rejected at this sample size).
+3. *The larger BG-Gap on seen images is weak evidence.* n = 98, 27 comparisons (≈ 1.4 false positives
+   expected at 5%), and the three models share the same 98 images, so their agreement is not independent
+   replication. One untested explanation: a memorised photo is recognised partly through its own scene, so
+   swapping the scene hurts it more. It does not affect our conclusions, so we do **not** pursue it.
+
+
+---
+
 ## Iteration 1 — Is per-class background reliance about object size or about context?   (planned)
 
 *Hypotheses written 2026-10-03, before running anything.*

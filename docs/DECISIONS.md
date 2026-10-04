@@ -26,7 +26,7 @@ so any of us can challenge a choice later with the reasoning in front of us.
 | [D-009](#d-009--mixed-next-confusion-metric) | Mixed-Next confusion metric definition | Accepted |
 | [D-010](#d-010--compute-local-cpu-for-evaluation-kaggle-gpu-for-training) | Local CPU for evaluation, Kaggle GPU for training | Accepted |
 | [D-011](#d-011--leakage-control-pretrained-weights-have-seen-the-test-images) | Leakage control — revised: overlap is only ~4%; exclusion + seen/unseen sensitivity check | Accepted (revised 2026-10-03) |
-| [D-012](#d-012--selection-rules-for-the-rebuilt-in-9) | Selection rules for the rebuilt IN-9 (source, exclusion, sizes, wnid mix, background pool) | **Proposed** — script ready |
+| [D-012](#d-012--selection-rules-for-the-rebuilt-in-9) | Selection rules for the rebuilt IN-9 (source, exclusion, sizes, wnid mix, background pool) | Accepted — run on Kaggle 2026-10-03 |
 | [D-013](#d-013--how-our-code-reaches-kaggle) | Code reaches Kaggle by cloning the private repo with a read-only token | **Proposed** |
 
 ---
@@ -40,7 +40,7 @@ so any of us can challenge a choice later with the reasoning in front of us.
 | F-03 | **Training masks never existed publicly**; the authors suggest running `cv2.grabCut` inside each ImageNet bounding box. | [Issue #7](https://github.com/MadryLab/backgrounds_challenge/issues/7), reply by K. Xiao |
 | F-04 | In **all three** `mixed_*` folders the filename's `bg_<wnid>` field is the **Mixed-Next** background (class y+1 mod 9) — 4,050/4,050 in each folder — although the pixels differ (different md5). So the background class can only be read from `mixed_next` names. | Our check; [issue #8](https://github.com/MadryLab/backgrounds_challenge/issues/8) |
 | F-05 | `original`, `only_fg`, `no_fg` and the three `mixed_*` share the **same 4,050 foregrounds** → BG-Gap is a *paired* comparison. `only_bg_t`/`only_bg_b` share only 1,516 IDs with `original`, so background-only images partly come from other photos. | `summary.json` |
-| F-06 | **Revised 2026-10-03 — mostly false.** From the filenames (`n<wnid>_<id>`) we first inferred that the IN-9 test images are ILSVRC-2012 training images, so every torchvision backbone would have trained on them. A check on Kaggle contradicts it: of a stratified random sample of 315 test IDs (25 per class from Original + 10 per class from Only-BG-T IDs not in Original; numpy seed 0), only **12 (3.8%, 95% Wilson CI 2.2–6.5%)** are in the ILSVRC-2012 train folders, and only 3 have an ILSVRC box. Full ImageNet (~14M images, 21k synsets) uses the same naming; IN-9 was most likely built from it with its own box annotations. So **~96% of the test set was never seen by our pretrained models** (near-duplicates under other IDs cannot be ruled out). The exact list comes with D-003 step 3. Lesson: a naming convention is not evidence of membership. | Kaggle notebook output, 2026-10-03 |
+| F-06 | **Revised 2026-10-03 — mostly false.** From the filenames (`n<wnid>_<id>`) we first inferred that the IN-9 test images are ILSVRC-2012 training images, so every torchvision backbone would have trained on them. A check on Kaggle contradicts it: of a stratified random sample of 315 test IDs (25 per class from Original + 10 per class from Only-BG-T IDs not in Original; numpy seed 0), only **12 (3.8%, 95% Wilson CI 2.2–6.5%)** are in the ILSVRC-2012 train folders, and only 3 have an ILSVRC box. Full ImageNet (~14M images, 21k synsets) uses the same naming; IN-9 was most likely built from it with its own box annotations. So **~96% of the test set was never seen by our pretrained models** (near-duplicates under other IDs cannot be ruled out). **Exact count (Kaggle, `build_in9.py`, 2026-10-03): 155 of the 6,584 test IDs (2.4%) are in ILSVRC-2012 train — 98 of the 4,050 foregrounds, 101 of the 4,050 backgrounds; 72 have an ILSVRC box** (consistent with the sample). Worst-case bound: even if the 98 seen foregrounds were fully memorised, no test accuracy can move by more than 2.4 pp because of it. Lesson: a naming convention is not evidence of membership. | Kaggle notebook output, 2026-10-03 |
 | F-07 | Published numbers for "pretrained ResNet-50" depend on **which weights**: a user got Mixed-Same 91.0 / Mixed-Rand 84.3 instead of the README's 86.2 / 78.9; the authors attribute it to updated timm weights. | [Issue #5](https://github.com/MadryLab/backgrounds_challenge/issues/5) |
 | F-08 | The 1000→9 mapping covers 370 ImageNet classes, very unevenly (dog 116, bird 52, … primate 20, fish 16); the other 630 map to −1. | `src/data/in_to_in9.json` (official) |
 | F-09 | **Foreground size differs strongly by class**: median mask area insect 21%, bird 23%, fish 27% … dog 50%, primate 50%. The classes CONTEXT.md expects to rely most on background are also the ones with the *smallest objects*. | `results/data_audit/fg_area_per_class.csv`, `figures/fg_area_per_class.png` |
@@ -181,8 +181,8 @@ balanced set); friction getting Kaggle access.
 
 **Update after the F-06 check (2026-10-03).** IN-9 was most likely built from full ImageNet, while we
 build from ILSVRC-2012 (same 370 classes, same kind of photos, different pool): state this in the report.
-Only ~4% of test images have their original in ILSVRC-2012 (~170 images), which is still enough for step 2
-(compare pixels to infer resize vs crop). Only ~1% have an ILSVRC box (~50 images), so the step-6 IoU
+Only 2.4% of test images have their original in ILSVRC-2012 (98 foregrounds, exact list in `test_overlap.csv`), which is still enough for step 2
+(compare pixels to infer resize vs crop). Only 72 test images have an ILSVRC box, so the step-6 IoU
 validation with real boxes will be small; report it with its CI.
 
 **Preliminary mask quality.** Same 72 images: IoU against the official masks has a median
@@ -347,6 +347,11 @@ ILSVRC-2012 train (F-06, revised). Changes to the plan below:
   reason (CONTEXT.md D6: separate reliance inherited from pretraining from reliance created by
   fine-tuning), as an optional experiment.
 
+**Outcome (2026-10-04, Iteration 0b).** Removing the 155 seen test images changes every metric of
+E001–E003 by ≤ 0.25 pp (BG-Gap ≤ 0.24 pp). Pretraining leakage is negligible for our claims; no further
+leakage control is planned. We report this check in the appendix and re-run `python -m src.eval.leakage`
+on the final models.
+
 The original reasoning is kept below for the record.
 
 **Context.** F-06 (under verification): *if* the IN-9 test images are in ILSVRC-2012 train, every
@@ -395,7 +400,7 @@ epoch budget), documenting the cap.
 ---
 
 ## D-012 — Selection rules for the rebuilt IN-9
-**Date** 2026-10-03 · **Status** **Proposed** — implemented in `src/data/build_in9.py`, smoke-tested on a fake ImageNet layout
+**Date** 2026-10-03 · **Status** Accepted — implemented in `src/data/build_in9.py`, smoke-tested on a fake ImageNet layout, run on Kaggle 2026-10-03
 
 **Context.** D-003 step 3. The authors' exact selection procedure is not published, so every rule
 below either copies what we can observe in the official test set or is the simplest neutral choice.
@@ -422,8 +427,26 @@ below either copies what we can observe in the official test set or is the simpl
 **Also produced:** `test_overlap.csv`, the exact list of test images present in ILSVRC-2012 train
 (replaces the 315-image sample of F-06 and enables the D-011 seen/unseen check).
 
-**Expected run time on Kaggle** (not yet measured): ~3–4 min to list ~370 class folders + a few
-minutes to read ~49k JPEG headers with 32 threads.
+**Result of the Kaggle run (2026-10-03, seed 0).**
+
+| Class | Boxed candidates | After excluding test | Train / val | TV to test wnid mix: pool → selection | `bg_ok` |
+|---|---|---|---|---|---|
+| dog | 65,494 | 65,483 | 5,045 / 450 | 0.260 → 0.003 | 91.7% |
+| bird | 27,942 | 27,933 | 5,045 / 450 | 0.162 → 0.001 | 98.5% |
+| wheeled vehicle | 23,144 | 23,136 | 5,045 / 450 | 0.171 → 0.001 | 93.9% |
+| reptile | 17,819 | 17,811 | 5,045 / 450 | 0.153 → 0.001 | 94.6% |
+| carnivore | 19,459 | 19,454 | 5,045 / 450 | 0.144 → 0.001 | 94.7% |
+| insect | 16,269 | 16,259 | 5,045 / 450 | 0.139 → 0.001 | 97.3% |
+| musical instrument | 12,838 | 12,830 | 5,045 / 450 | 0.185 → 0.001 | 86.6% |
+| primate | 10,690 | 10,682 | 5,045 / 450 | 0.091 → 0.001 | 92.5% |
+| fish | 8,004 | 7,999 | 5,045 / 450 | 0.123 → 0.018 | 97.0% |
+
+- Exactly the 72 boxed test images were excluded (11+9+8+8+5+10+8+8+5).
+- Matching the wnid mix mattered: the unmatched box pool is 0.09–0.26 away from the test mix.
+  Fish keeps a small residual (0.018) because some fish wnids have too few candidates.
+- 86.6–98.5% of the selected images can serve as backgrounds; the pool is large in every class.
+- Outputs to keep in the repo (they define our training set): `selection.csv`, `test_overlap.csv`,
+  `summary.json` → `results/in9_rebuild/`.
 
 ---
 

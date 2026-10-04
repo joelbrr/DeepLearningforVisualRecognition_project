@@ -1,0 +1,125 @@
+{
+  "args": {
+    "imagenet_root": "/kaggle/input/competitions/imagenet-object-localization-challenge",
+    "out": "/kaggle/working/in9_rebuild",
+    "test_ids": "/kaggle/working/repo/src/data/in9_test_ids.csv",
+    "n_train": 5045,
+    "n_val": 450,
+    "strip_min": 0.05,
+    "seed": 0,
+    "workers": 32
+  },
+  "per_class": {
+    "0": {
+      "boxed_candidates": 65494,
+      "after_excluding_test": 65483,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 114,
+      "wnids_selected": 114,
+      "tv_distance_pool_vs_test": 0.26,
+      "tv_distance_selection_vs_test": 0.003,
+      "bg_ok_fraction": 0.917
+    },
+    "1": {
+      "boxed_candidates": 27942,
+      "after_excluding_test": 27933,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 52,
+      "wnids_selected": 52,
+      "tv_distance_pool_vs_test": 0.162,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.985
+    },
+    "2": {
+      "boxed_candidates": 23144,
+      "after_excluding_test": 23136,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 42,
+      "wnids_selected": 42,
+      "tv_distance_pool_vs_test": 0.171,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.939
+    },
+    "3": {
+      "boxed_candidates": 17819,
+      "after_excluding_test": 17811,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 36,
+      "wnids_selected": 36,
+      "tv_distance_pool_vs_test": 0.153,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.946
+    },
+    "4": {
+      "boxed_candidates": 19459,
+      "after_excluding_test": 19454,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 35,
+      "wnids_selected": 35,
+      "tv_distance_pool_vs_test": 0.144,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.947
+    },
+    "5": {
+      "boxed_candidates": 16269,
+      "after_excluding_test": 16259,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 27,
+      "wnids_selected": 27,
+      "tv_distance_pool_vs_test": 0.139,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.973
+    },
+    "6": {
+      "boxed_candidates": 12838,
+      "after_excluding_test": 12830,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 26,
+      "wnids_selected": 26,
+      "tv_distance_pool_vs_test": 0.185,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.866
+    },
+    "7": {
+      "boxed_candidates": 10690,
+      "after_excluding_test": 10682,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 20,
+      "wnids_selected": 20,
+      "tv_distance_pool_vs_test": 0.091,
+      "tv_distance_selection_vs_test": 0.001,
+      "bg_ok_fraction": 0.925
+    },
+    "8": {
+      "boxed_candidates": 8004,
+      "after_excluding_test": 7999,
+      "selected_train": 5045,
+      "selected_val": 450,
+      "wnids_in_test": 16,
+      "wnids_selected": 16,
+      "tv_distance_pool_vs_test": 0.123,
+      "tv_distance_selection_vs_test": 0.018,
+      "bg_ok_fraction": 0.97
+    }
+  },
+  "test_overlap": {
+    "test_ids": 6584,
+    "in_ilsvrc_train": 155,
+    "in_ilsvrc_train_original": 98,
+    "in_ilsvrc_train_only_bg": 101,
+    "has_ilsvrc_box": 72
+  },
+  "totals": {
+    "train": 45405,
+    "val": 4050,
+    "bg_ok_fraction": 0.941
+  }
+}
