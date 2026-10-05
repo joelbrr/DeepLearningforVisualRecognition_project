@@ -1,36 +1,36 @@
 """Leakage sensitivity check (D-011): metrics on seen vs unseen test images.
 
-    python -m src.eval.leakage E001-rn50-in1k-v1 E002-rn18-in1k-v1 E003-rn50-in1k-v2
+    python -m src.eval.leakage --dataset rival10 E004-rn50-in1k-v1-rival10 E005-... E006-...
 
-"Seen" = the image is in ILSVRC-2012 train, so ImageNet-pretrained weights trained
-on it (results/in9_rebuild/test_overlap.csv, written by src/data/build_in9.py).
-Foreground variants are split by foreground ID; Only-BG-* by background ID.
-Mixed-* backgrounds may also be seen, but for Mixed-Same/Rand their identity is
-unknown (F-04), so they are not used for the split.
+"Seen" = the photo is an ILSVRC-2012 *training* image, so ImageNet-pretrained weights
+trained on it. Only RIVAL10 has a trustworthy list: its file names are real ImageNet
+names, and 197 test images come from ImageNet *val* (never trained on). The list is
+the `imagenet_split` column of results/rival10_test_variants_manifest.csv. Foreground
+variants are split by the object's image; Only-BG-* by the background's image (the
+same image). Mixed-* backgrounds may be seen or unseen independently; not used.
 
-Recomputed from stored predictions; writes results/leakage_check.csv.
+IN-9 has no such list: its names are the authors' own numbering (F-06). An earlier
+version of this check used IN-9 name collisions and was invalid (Iteration 0b).
 
-Caveat (2026-10-04): test_overlap.csv matches by file name, and IN-9 names turned out
-to be the authors' own numbering (F-06), so its 'seen' set is meaningless. Point
-OVERLAP_CSV at a content-based match list before trusting this check.
+Recomputed from stored predictions; writes results/leakage_check_<dataset>.csv.
 """
-import sys
+import argparse
 
 import numpy as np
 import pandas as pd
 
-from src.data.in9 import VARIANTS
+from src.data.variants import VARIANTS
 from src.eval import log
 
-OVERLAP_CSV = log.ROOT / 'results' / 'in9_rebuild' / 'test_overlap.csv'
-OUT_CSV = log.ROOT / 'results' / 'leakage_check.csv'
-BG_VARIANTS = {'only_bg_b', 'only_bg_t'}
+MANIFESTS = {'rival10': log.ROOT / 'results' / 'rival10_test_variants_manifest.csv'}
 
 
-def seen_ids():
-    o = pd.read_csv(OVERLAP_CSV)
-    seen = o[o['in_ilsvrc_train']]
-    return set(seen[seen['in_original']]['image_id']), set(seen[seen['in_only_bg']]['image_id'])
+def seen_ids(dataset):
+    if dataset not in MANIFESTS:
+        raise SystemExit(f'No trustworthy seen/unseen list for {dataset} (see F-06).')
+    m = pd.read_csv(MANIFESTS[dataset])
+    images = m[m['variant'] == 'original']
+    return set(images.loc[images['imagenet_split'] == 'train', 'fg_id'])
 
 
 def compare(values, seen_mask, rng, n_boot=2000):
@@ -44,30 +44,35 @@ def compare(values, seen_mask, rng, n_boot=2000):
             'seen_minus_unseen': 100 * (s.mean() - u.mean()), 'ci_low': 100 * lo, 'ci_high': 100 * hi}
 
 
-def check(run_id, seen_fg, seen_bg, rng):
+def check(run_id, seen, rng):
     p = pd.read_csv(log.ROOT / 'results' / 'runs' / run_id / 'predictions.csv.gz')
     p['correct'] = (p['pred'] == p['label']).astype(float)
     rows = []
     for v in VARIANTS:
         g = p[p['variant'] == v]
-        seen = g['fg_id'].isin(seen_bg if v in BG_VARIANTS else seen_fg).to_numpy()
-        rows.append({'run_id': run_id, 'metric': f'acc_{v}', **compare(g['correct'].to_numpy(), seen, rng)})
+        if len(g):
+            mask = g['fg_id'].isin(seen).to_numpy()
+            rows.append({'run_id': run_id, 'metric': f'acc_{v}', **compare(g['correct'].to_numpy(), mask, rng)})
     same = p[p['variant'] == 'mixed_same'].set_index('fg_id')['correct']
     rand = p[p['variant'] == 'mixed_rand'].set_index('fg_id')['correct']
     per_fg_gap = (same - rand).sort_index()
     rows.append({'run_id': run_id, 'metric': 'bg_gap',
-                 **compare(per_fg_gap.to_numpy(), per_fg_gap.index.isin(seen_fg), rng)})
+                 **compare(per_fg_gap.to_numpy(), per_fg_gap.index.isin(seen), rng)})
     return rows
 
 
-def main(run_ids):
-    seen_fg, seen_bg = seen_ids()
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--dataset', default='rival10')
+    ap.add_argument('run_ids', nargs='+')
+    args = ap.parse_args()
+    seen = seen_ids(args.dataset)
     rng = np.random.default_rng(0)
-    table = pd.DataFrame([r for run_id in run_ids for r in check(run_id, seen_fg, seen_bg, rng)]).round(2)
-    table.to_csv(OUT_CSV, index=False)
+    table = pd.DataFrame([r for run_id in args.run_ids for r in check(run_id, seen, rng)]).round(2)
+    table.to_csv(log.ROOT / 'results' / f'leakage_check_{args.dataset}.csv', index=False)
     with pd.option_context('display.width', 200):
         print(table.drop(columns=['n_unseen']).to_string(index=False))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    main()

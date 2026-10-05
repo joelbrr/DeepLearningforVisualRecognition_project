@@ -25,20 +25,25 @@ mkdir -p backgrounds_challenge_data && tar -xzf backgrounds_challenge_data.tar.g
 # Audit the test data (sizes, pairing, foreground area) -> results/data_audit, figures/
 python -m src.data.audit
 
-# Select our rebuilt IN-9 train/val images (runs on Kaggle, needs the ImageNet LOC data; D-012)
+# (Superseded by D-014, kept for the record) select rebuilt IN-9 train/val images on Kaggle (D-012)
 python -m src.data.build_in9 \
     --imagenet-root /kaggle/input/competitions/imagenet-object-localization-challenge \
     --out /kaggle/working/in9_rebuild
 
+# RIVAL10 (download it yourself: https://mmoayeri.github.io/RIVAL10/ — research-only licence, never commit it).
+# Build the IN-9-style test variants from its object masks (D-015); set RIVAL10_ROOT / RIVAL10_VARIANTS if needed
+python -m src.data.build_rival10_variants
+
 # Evaluate a model on all 8 IN-9 variants and record it in results/experiments.csv
 python -m src.eval.evaluate --run-id E001-rn50-in1k-v1 --arch resnet50 --weights IMAGENET1K_V1 \
     --phase 0 --description "Pretrained ResNet-50 V1, no fine-tuning"
+python -m src.eval.evaluate --dataset rival10 --run-id E004-rn50-in1k-v1-rival10 --weights IMAGENET1K_V1
 ```
 
 ## Layout
 
 ```
-src/data/     IN-9 loading, class mapping, data audit
+src/data/     test variants (shared), IN-9 and RIVAL10 loaders, RIVAL10 variant builder, data audit
 src/models/   backbones and heads
 src/eval/     metrics (BG-Gap, Only-BG, Mixed-Next confusion, per-class) and run logging
 docs/         DECISIONS.md, EXPERIMENTS.md

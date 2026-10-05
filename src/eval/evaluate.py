@@ -1,4 +1,4 @@
-"""Evaluate a classifier on every IN-9 test variant and record the run.
+"""Evaluate a classifier on every test variant of IN-9 or RIVAL10 and record the run.
 
 Writes results/runs/<run_id>/{predictions.csv.gz, metrics.json}, upserts the
 run into results/experiments.csv + results/per_class.csv, and refreshes the
@@ -11,6 +11,9 @@ Examples
 
     # A fine-tuned 9-class checkpoint
     python -m src.eval.evaluate --run-id ... --num-classes 9 --checkpoint path/to/best.pt
+
+    # Pretrained ResNet-50 on our RIVAL10 test variants (1000 -> 10 mapping)
+    python -m src.eval.evaluate --dataset rival10 --run-id E004-rn50-in1k-v1-rival10 --weights IMAGENET1K_V1
 
     # Quick smoke test on every 20th image (not recorded)
     python -m src.eval.evaluate --run-id smoke --weights IMAGENET1K_V1 --subsample 20
@@ -26,10 +29,21 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Subset
 
-from src.data.in9 import DEFAULT_ROOT, NUM_CLASSES, VARIANTS, IN9Variant, load_in_to_in9
+from src.data import in9, rival10
+from src.data.variants import VARIANTS, VariantDataset
 from src.eval import log
 from src.eval.metrics import per_class, summarize
 from src.models.build import build_model
+
+
+# Per dataset: class names, default variants root, test-set reader, 1000-class mapping,
+# and how to get a background's class from its id (None if the names cannot be trusted).
+DATASETS = {
+    'in9': dict(classes=in9.CLASSES, root=in9.DEFAULT_ROOT, reader=in9.IN9Variant,
+                in1k_map=in9.load_in_to_in9, bg_label=None),
+    'rival10': dict(classes=rival10.CLASSES, root=rival10.VARIANTS_ROOT, reader=VariantDataset,
+                    in1k_map=rival10.load_in_to_rival10, bg_label=rival10.label_of),
+}
 
 
 def git_commit():
@@ -44,13 +58,13 @@ def git_commit():
 
 
 @torch.no_grad()
-def predict(model, dataset, in_to_in9, device, batch_size, workers):
-    """Per-image IN-9 predictions and 9-way class probabilities.
+def predict(model, dataset, in1k_map, num_classes, device, batch_size, workers, bg_label=None):
+    """Per-image predictions and K-way class probabilities.
 
-    For a 1000-class model, the IN-9 prediction is the IN-9 class of the
-    ImageNet argmax (-1 if unmapped), exactly as in the official in9_eval.py.
-    The 9-way probabilities sum the softmax over each IN-9 class's ImageNet
-    members, so they do not sum to 1 (mass on unmapped classes is dropped).
+    For a 1000-class model, the prediction is the dataset class of the ImageNet
+    argmax (-1 if unmapped), exactly as in the official in9_eval.py. The K-way
+    probabilities sum the softmax over each class's ImageNet members, so they do
+    not sum to 1 (mass on unmapped classes is dropped).
     """
     base = dataset.dataset if isinstance(dataset, Subset) else dataset
     loader = DataLoader(dataset, batch_size=batch_size, num_workers=workers)
@@ -59,22 +73,25 @@ def predict(model, dataset, in_to_in9, device, batch_size, workers):
         logits = model(x.to(device)).float().cpu()
         probs = logits.softmax(1)
         if logits.shape[1] == 1000:
-            pred = in_to_in9[logits.argmax(1)]
-            mapped = in_to_in9 >= 0
-            probs9 = torch.zeros(len(x), NUM_CLASSES).index_add_(
-                1, in_to_in9[mapped], probs[:, mapped])
+            pred = in1k_map[logits.argmax(1)]
+            mapped = in1k_map >= 0
+            probs_k = torch.zeros(len(x), num_classes).index_add_(1, in1k_map[mapped], probs[:, mapped])
         else:
-            pred, probs9 = logits.argmax(1), probs
-        for i, label, p, pr in zip(idx.tolist(), y.tolist(), pred.tolist(), probs9.tolist()):
-            rows.append({'variant': base.variant, 'fg_id': base.samples[i][2],
-                         'label': label, 'pred': p,
-                         **{f'p{k}': round(v, 4) for k, v in enumerate(pr)}})
+            pred, probs_k = logits.argmax(1), probs
+        for i, label, p, pr in zip(idx.tolist(), y.tolist(), pred.tolist(), probs_k.tolist()):
+            _, _, fg_id, bg_id = base.samples[i]
+            row = {'variant': base.variant, 'fg_id': fg_id, 'label': label, 'pred': p}
+            if bg_label is not None and bg_id is not None:
+                row.update(bg_id=bg_id, bg_label=bg_label(bg_id))
+            row.update({f'p{k}': round(v, 4) for k, v in enumerate(pr)})
+            rows.append(row)
     return pd.DataFrame(rows)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--run-id', required=True)
+    ap.add_argument('--dataset', choices=sorted(DATASETS), default='in9')
     ap.add_argument('--condition', help='groups seeds of the same setup; defaults to run-id')
     ap.add_argument('--phase', default='')
     ap.add_argument('--description', default='')
@@ -87,7 +104,7 @@ def main():
     ap.add_argument('--intervention', default='')
     ap.add_argument('--seed', type=int, default=None)
     ap.add_argument('--epochs', type=int, default=None)
-    ap.add_argument('--data-root', default=str(DEFAULT_ROOT))
+    ap.add_argument('--data-root', default=None, help='variants root; defaults to the dataset\'s')
     ap.add_argument('--variants', nargs='+', default=VARIANTS)
     ap.add_argument('--subsample', type=int, default=1,
                     help='evaluate every k-th image (keeps FG pairing); k>1 is never recorded')
@@ -97,24 +114,29 @@ def main():
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     model = build_model(args.arch, args.weights, args.num_classes, args.checkpoint).to(device).eval()
-    in_to_in9 = load_in_to_in9()
+    ds_cfg = DATASETS[args.dataset]
+    classes = ds_cfg['classes']
+    in1k_map = ds_cfg['in1k_map']()
+    data_root = args.data_root or ds_cfg['root']
 
     preds = []
     for variant in args.variants:
-        ds = IN9Variant(variant, args.data_root)
+        ds = ds_cfg['reader'](variant, data_root)
+        assert len(ds.class_dirs) == len(classes), ds.class_dirs
         if args.subsample > 1:
             ds = Subset(ds, range(0, len(ds), args.subsample))
         t0 = time.time()
-        p = predict(model, ds, in_to_in9, device, args.batch_size, args.workers)
+        p = predict(model, ds, in1k_map, len(classes), device, args.batch_size, args.workers,
+                    ds_cfg['bg_label'])
         acc = 100 * (p.pred == p.label).mean()
         print(f'{variant:>11}: acc {acc:5.1f}%  ({len(p)} imgs, {len(p) / (time.time() - t0):.0f} img/s)')
         preds.append(p)
     preds = pd.concat(preds, ignore_index=True)
 
-    summary = summarize(preds)
-    classes = per_class(preds)
+    summary = summarize(preds, classes)
+    class_table = per_class(preds, classes)
     print(json.dumps({k: round(v, 2) for k, v in summary.items()}, indent=2))
-    print(classes.round(1).to_string(index=False))
+    print(class_table.round(1).to_string(index=False))
     if args.subsample > 1:
         print('subsampled run: not recorded')
         return
@@ -123,17 +145,17 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     preds.to_csv(out / 'predictions.csv.gz', index=False)
     meta = {
-        'run_id': args.run_id, 'date': date.today().isoformat(), 'phase': args.phase,
+        'run_id': args.run_id, 'dataset': args.dataset, 'date': date.today().isoformat(), 'phase': args.phase,
         'condition': args.condition or args.run_id, 'description': args.description,
         'arch': args.arch, 'init_weights': args.weights or 'random',
-        'head': 'in1k->in9 map' if args.num_classes == 1000 else f'{args.num_classes}-way',
+        'head': f'in1k->{args.dataset} map' if args.num_classes == 1000 else f'{args.num_classes}-way',
         'train_data': args.train_data, 'train_aug': args.train_aug,
         'intervention': args.intervention, 'seed': args.seed, 'epochs': args.epochs,
         'checkpoint': args.checkpoint, 'git_commit': git_commit(),
     }
     (out / 'metrics.json').write_text(json.dumps(
-        {'meta': meta, 'summary': summary, 'per_class': classes.to_dict('records')}, indent=2))
-    log.record_run(meta, summary, classes)
+        {'meta': meta, 'summary': summary, 'per_class': class_table.to_dict('records')}, indent=2))
+    log.record_run(meta, summary, class_table)
     print(f'recorded -> {log.RESULTS_CSV.relative_to(log.ROOT)}')
 
 

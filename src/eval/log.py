@@ -9,16 +9,18 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.data.in9 import VARIANTS
+from src.data.variants import VARIANTS
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS_CSV = ROOT / 'results' / 'experiments.csv'
 PER_CLASS_CSV = ROOT / 'results' / 'per_class.csv'
 EXPERIMENTS_MD = ROOT / 'docs' / 'EXPERIMENTS.md'
 MD_START, MD_END = '<!-- RESULTS:START -->', '<!-- RESULTS:END -->'
+DATASET_TITLES = {'in9': 'IN-9 — official test set (Xiao et al.)',
+                  'rival10': 'RIVAL10 — our test variants (D-015)'}
 
 META_COLUMNS = [
-    'run_id', 'date', 'phase', 'condition', 'description',
+    'run_id', 'dataset', 'date', 'phase', 'condition', 'description',
     'arch', 'init_weights', 'head', 'train_data', 'train_aug', 'intervention',
     'seed', 'epochs', 'checkpoint', 'git_commit',
 ]
@@ -71,14 +73,33 @@ def _fmt(values, digits=1):
 def render_markdown():
     """Rewrite the results table in docs/EXPERIMENTS.md from the CSV.
 
-    Runs sharing a `condition` (e.g. the same setup with different seeds) are
+    One table per dataset: numbers are only comparable within a dataset. Runs
+    sharing a `condition` (e.g. the same setup with different seeds) are
     aggregated as mean ± std. A single run shows its paired-bootstrap 95% CI
     on the BG-Gap instead.
     """
     df = pd.read_csv(RESULTS_CSV)
     header = (['Condition', 'n'] + [VARIANT_LABELS[v] for v in VARIANTS]
               + ['**BG-Gap**', 'M-Next → BG class<br>(% of errors)'])
-    lines = ['| ' + ' | '.join(header) + ' |', '|' + '---|' * len(header)]
+    lines = []
+    for dataset, d in df.groupby('dataset', sort=False):
+        lines += ['', f'**{DATASET_TITLES.get(dataset, dataset)}**', '',
+                  '| ' + ' | '.join(header) + ' |', '|' + '---|' * len(header)]
+        lines += _condition_rows(d)
+
+    runs = ['', '| Run | Dataset | Date | Condition | Seed | Description |', '|---|---|---|---|---|---|']
+    for _, r in df.iterrows():
+        seed = '' if pd.isna(r['seed']) else int(r['seed'])
+        runs.append(f'| `{r.run_id}` | {r.dataset} | {r.date} | `{r.condition}` | {seed} | {r.description} |')
+
+    table = '\n'.join(lines + runs)
+    text = EXPERIMENTS_MD.read_text(encoding='utf-8')
+    start, end = text.index(MD_START) + len(MD_START), text.index(MD_END)
+    EXPERIMENTS_MD.write_text(text[:start] + '\n' + table + '\n' + text[end:], encoding='utf-8')
+
+
+def _condition_rows(df):
+    lines = []
     for condition, g in df.groupby('condition', sort=False):
         gap = _fmt(g['bg_gap'])
         if len(g) == 1 and pd.notna(g['bg_gap_ci_low'].iloc[0]):
@@ -87,13 +108,4 @@ def render_markdown():
                  + [_fmt(g[f'acc_{v}']) for v in VARIANTS]
                  + [f'**{gap}**', _fmt(g['mn_bg_share_of_errors'])])
         lines.append('| ' + ' | '.join(cells) + ' |')
-
-    runs = ['', '| Run | Date | Condition | Seed | Description |', '|---|---|---|---|---|']
-    for _, r in df.iterrows():
-        seed = '' if pd.isna(r['seed']) else int(r['seed'])
-        runs.append(f'| `{r.run_id}` | {r.date} | `{r.condition}` | {seed} | {r.description} |')
-
-    table = '\n'.join(lines + runs)
-    text = EXPERIMENTS_MD.read_text(encoding='utf-8')
-    start, end = text.index(MD_START) + len(MD_START), text.index(MD_END)
-    EXPERIMENTS_MD.write_text(text[:start] + '\n' + table + '\n' + text[end:], encoding='utf-8')
+    return lines

@@ -46,7 +46,7 @@ def check_structure(root):
 
 def fg_area(datasets, root):
     rows = [{'class': CLASSES[label], 'fg_fraction': load_mask(fg_id, label, root).mean()}
-            for _, label, fg_id in datasets['original'].samples]
+            for _, label, fg_id, _ in datasets['original'].samples]
     df = pd.DataFrame(rows)
     stats = (df.groupby('class')['fg_fraction']
              .describe(percentiles=[.1, .5, .9])[['mean', '10%', '50%', '90%']]
@@ -123,7 +123,7 @@ def write_test_ids(datasets, path):
     """
     ids = {}
     for variant, role in [('original', 'in_original'), ('only_bg_t', 'in_only_bg')]:
-        for _, label, fg_id in datasets[variant].samples:
+        for _, label, fg_id, _ in datasets[variant].samples:
             row = ids.setdefault(fg_id, {'image_id': fg_id, 'label': label,
                                          'in_original': False, 'in_only_bg': False})
             row[role] = True

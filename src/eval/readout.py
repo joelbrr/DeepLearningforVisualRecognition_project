@@ -1,4 +1,4 @@
-"""Official vs aggregated IN-9 readout for 1000-class models (D-007 sensitivity check).
+"""Official vs aggregated readout for 1000-class models (D-007 sensitivity check).
 
     python -m src.eval.readout E001-rn50-in1k-v1 [E003-...]
 
@@ -13,14 +13,15 @@ import sys
 
 import pandas as pd
 
-from src.data.in9 import NUM_CLASSES, VARIANTS
+from src.data.variants import VARIANTS
 from src.eval import log
 
 
 def readout(run_id):
     run_dir = log.ROOT / 'results' / 'runs' / run_id
     p = pd.read_csv(run_dir / 'predictions.csv.gz')
-    p['pred_agg'] = p[[f'p{k}' for k in range(NUM_CLASSES)]].to_numpy().argmax(1)
+    prob_cols = sorted((c for c in p.columns if c[0] == 'p' and c[1:].isdigit()), key=lambda c: int(c[1:]))
+    p['pred_agg'] = p[prob_cols].to_numpy().argmax(1)
     table = (p.assign(official=p['pred'] == p['label'],
                       aggregated=p['pred_agg'] == p['label'],
                       unmapped=p['pred'] == -1)

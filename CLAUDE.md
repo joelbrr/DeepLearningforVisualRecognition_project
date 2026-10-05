@@ -18,11 +18,16 @@ Course project, Deep Learning for Visual Recognition (Aarhus). Report due 4 Dece
   validation (D-004).
 - Change one thing per run; 3 seeds before claiming a difference; always report per-class.
 - Chat with the user in Spanish; project docs and code in English (the report is in English).
+- Keep replies and docs **short and in plain words**: short sentences, no fancy phrasing (user feedback, 2026-10-05).
 
 ## Environment
 - No local GPU. Local venv (outside OneDrive): `C:\Users\joelb\venvs\dlvr\Scripts\python`.
   Training runs on Kaggle.
 - Test data: `backgrounds_challenge_data/bg_challenge` (override with `IN9_ROOT`).
-- Official training data is offline (F-02); plan to rebuild it is D-003.
+- Datasets (D-014): **RIVAL10** for all training/interventions, raw data in `C:/Users/joelb/data/RIVAL10`
+  (`RIVAL10_ROOT`), our test variants in `C:/Users/joelb/data/rival10_variants` (`RIVAL10_VARIANTS`).
+  Research-only licence: never commit RIVAL10 images. IN-9 test set only for pretrained models.
+- Evaluate with `python -m src.eval.evaluate --dataset {in9,rival10} ...`; numbers are only comparable
+  within a dataset.
 - Kaggle ImageNet root: `/kaggle/input/competitions/imagenet-object-localization-challenge`.
   Never use recursive `glob` on `/kaggle/input` (walks 1M+ files, hangs). Code reaches Kaggle via git clone (D-013).
