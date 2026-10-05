@@ -102,6 +102,12 @@ project cannot fail — everything after is upside.
 
 ## 4. The dataset — ImageNet-9 (IN-9)
 
+> **Dataset decision (2026-10-04, D-014 in docs/DECISIONS.md).** IN-9's training data is offline and could not be
+> rebuilt reliably, so **all training and interventions use RIVAL10** (Moayeri et al., CVPR 2022: 10 classes,
+> 21,098 train / 5,286 test natural ImageNet images, a hand-drawn object mask for every image). The official IN-9
+> **test** set (below) stays for evaluating *pretrained* models. The rest of this section describes IN-9 as originally
+> planned.
+
 Built by the same authors, specifically so the question can be asked at all. Without
 foreground and background separated, there is no way to measure the effect.
 
@@ -139,8 +145,8 @@ cue; `-T` removes that artefact.
   has already seen these exact images *with their original backgrounds*. The original
   paper works with pretrained models anyway, but we must acknowledge this and should
   run one from-scratch control.
-  *(Update 2026-10-03: checked on Kaggle — only ~4% of the IN-9 test images are in ILSVRC-2012
-  train, so this caveat is much smaller than assumed. See docs/DECISIONS.md F-06.)*
+  *(Update 2026-10-04: still unknown. IN-9 filenames are the authors' own numbering, so name matching
+  says nothing; a content-based search is needed. See docs/DECISIONS.md F-06.)*
 
 ---
 
@@ -349,7 +355,7 @@ logs/           per-epoch metrics (we need these for D3)
 
 ## 10. Status
 
-**Current phase:** Phase 0 — in progress (updated 2026-10-02).
+**Current phase:** Phase 0 — in progress (updated 2026-10-04). Dataset switched to RIVAL10 (D-014).
 
 **Blocker found:** the official training data (IN-9, IN-9L and all variants) is offline —
 every Dropbox link is disabled, and training masks never existed. See
@@ -357,23 +363,27 @@ every Dropbox link is disabled, and training masks never existed. See
 on Kaggle, with GrabCut masks).
 
 **Next actions**
-- [x] Download the IN-9 test set + all variants (official release; train data unavailable)
-- [x] Verify dataset sizes against the paper (4,050 test images × 8 variants, balanced)
-- [x] Evaluation code for all §5 metrics except mask energy / challenge accuracy (`src/eval/`)
-- [x] Reproduce the README's pretrained ResNet-50 row (Iteration 0, E001: BG-Gap 7.4 vs 7.3)
-- [ ] Iteration 1: within-class object-size analysis (planned in docs/EXPERIMENTS.md)
-- [x] D-006: ResNet-50 for everything (accepted 2026-10-03)
-- [ ] Group sign-off on D-003 (training data), D-004 (validation split), D-005 (V1 init)
-- [x] D-003 step 3: train/val selection run on Kaggle (45,405 train + 4,050 val, D-012)
-- [ ] D-003 step 2 (how the 224×224 test images were made) and step 4 (GrabCut + Only-BG-T)
-- [ ] Fine-tune ResNet-50 on rebuilt IN-9 Original → first fine-tuned BG-Gap number
-- [ ] Adversarial-background challenge accuracy (needs GPU)
-- [x] Check pretraining leakage (F-06 revised): exactly 155/6,584 test images (2.4%) are in ILSVRC-2012 train
-- [x] Seen/unseen sensitivity check (Iteration 0b): leakage moves any metric by ≤ 0.25 pp
+
+*Done*
+- [x] IN-9 test set downloaded and audited; evaluation code for the §5 metrics (`src/eval/`)
+- [x] Reproduce the README's pretrained ResNet-50 row on IN-9 (Iteration 0, E001: BG-Gap 7.4 vs 7.3); E002 (RN-18), E003 (RN-50 V2)
+- [x] D-006: ResNet-50 for everything
+- [x] IN-9 training rebuild attempted and abandoned (offline data, IN-9 names are not ImageNet IDs) → D-014: RIVAL10
+
+*IN-9 (pretrained models only)*
+- [ ] Iteration 1: within-class object-size analysis (planned in docs/EXPERIMENTS.md, stored predictions only)
+
+*RIVAL10 (all training and interventions)*
+- [ ] Each group member downloads RIVAL10 themselves (research-only licence; never in git)
+- [ ] Loader + test variants (Only-FG, No-FG, Only-BG, Mixed-Same/Rand/Next) built from the masks; decide how to fill the object's hole
+- [ ] Evaluate pretrained ResNet-50 on the RIVAL10 variants (bridge to IN-9's E001; compare with Moayeri et al.)
+- [ ] Validation split carved from RIVAL10 train (D-004)
+- [ ] Training script on Kaggle → fine-tuned ResNet-50 baseline, 3 seeds → first fine-tuned BG-Gap
+- [ ] Seen/unseen check with the 198 ImageNet-val test images (D-011)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)
 - ~~Seeds per condition and how we report spread~~ → D-008 (3 seeds + paired bootstrap CI)
-- ~~`IN-9` or `IN-9L` as standard training set~~ → D-003 proposes rebuilt IN-9 (needs masks)
+- ~~`IN-9` or `IN-9L` as standard training set~~ → neither: RIVAL10 (D-014)
 - Whether to add Waterbirds as a controlled correlation-strength arm (stretch goal)
 - Image resolution for the standard run (224 unless there's a reason)
 

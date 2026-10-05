@@ -17,17 +17,18 @@ so any of us can challenge a choice later with the reasoning in front of us.
 |---|---|---|
 | [D-001](#d-001--documentation-system) | CSV as the single source of numbers; experiments and decisions in two Markdown logs | Accepted |
 | [D-002](#d-002--our-own-evaluation-code-reproducing-the-official-protocol) | Our own evaluation code, reproducing the official protocol | Accepted (validated by E001) |
-| [D-003](#d-003--training-data-rebuild-in-9-train-from-imagenet) | Rebuild the IN-9 training set (with masks) from ImageNet | **Proposed** |
-| [D-004](#d-004--validation-split-the-test-set-is-for-reporting-only) | Our own validation split (450/class, as the test); the test set is for reporting only | **Proposed** (revised 2026-10-03) |
+| [D-003](#d-003--training-data-rebuild-in-9-train-from-imagenet) | Rebuild the IN-9 training set (with masks) from ImageNet | Superseded by D-014 |
+| [D-004](#d-004--validation-split-the-test-set-is-for-reporting-only) | Our own validation split; the test set is for reporting only | Principle kept; split to redo for RIVAL10 |
 | [D-005](#d-005--initialisation-torchvision-imagenet1k_v1-not-v2) | Initialise from torchvision `IMAGENET1K_V1`, not V2 | **Proposed** (supported by E001/E003) |
 | [D-006](#d-006--backbone-resnet-50-vs-resnet-18) | Backbone: ResNet-50 for everything (not ResNet-18) | Accepted (2026-10-03) |
 | [D-007](#d-007--1000-class-models-official-mapping-unmapped--wrong) | 1000-class models: official mapping, unmapped = wrong | Accepted |
 | [D-008](#d-008--uncertainty-paired-bootstrap-ci--seed-spread) | Uncertainty: paired bootstrap CI + seed spread | Accepted |
 | [D-009](#d-009--mixed-next-confusion-metric) | Mixed-Next confusion metric definition | Accepted |
 | [D-010](#d-010--compute-local-cpu-for-evaluation-kaggle-gpu-for-training) | Local CPU for evaluation, Kaggle GPU for training | Accepted |
-| [D-011](#d-011--leakage-control-pretrained-weights-have-seen-the-test-images) | Leakage control — revised: overlap is only ~4%; exclusion + seen/unseen sensitivity check | Accepted (revised 2026-10-03) |
-| [D-012](#d-012--selection-rules-for-the-rebuilt-in-9) | Selection rules for the rebuilt IN-9 (source, exclusion, sizes, wnid mix, background pool) | Accepted — run on Kaggle 2026-10-03 |
+| [D-011](#d-011--leakage-control-pretrained-weights-have-seen-the-test-images) | Leakage control — IN-9 question left open; on RIVAL10, 198 never-seen ImageNet-val test images give a genuine check | Moved to RIVAL10 |
+| [D-012](#d-012--selection-rules-for-the-rebuilt-in-9) | Selection rules for the rebuilt IN-9 (source, exclusion, sizes, wnid mix, background pool) | Superseded by D-014 |
 | [D-013](#d-013--how-our-code-reaches-kaggle) | Code reaches Kaggle by cloning the private repo with a read-only token | **Proposed** |
+| [D-014](#d-014--dataset-strategy-after-the-in-9-rebuild-became-costly) | Dataset strategy: **RIVAL10 for all training and interventions; IN-9 test set for diagnosing pretrained models** | Accepted 2026-10-04 |
 
 ---
 
@@ -40,7 +41,7 @@ so any of us can challenge a choice later with the reasoning in front of us.
 | F-03 | **Training masks never existed publicly**; the authors suggest running `cv2.grabCut` inside each ImageNet bounding box. | [Issue #7](https://github.com/MadryLab/backgrounds_challenge/issues/7), reply by K. Xiao |
 | F-04 | In **all three** `mixed_*` folders the filename's `bg_<wnid>` field is the **Mixed-Next** background (class y+1 mod 9) — 4,050/4,050 in each folder — although the pixels differ (different md5). So the background class can only be read from `mixed_next` names. | Our check; [issue #8](https://github.com/MadryLab/backgrounds_challenge/issues/8) |
 | F-05 | `original`, `only_fg`, `no_fg` and the three `mixed_*` share the **same 4,050 foregrounds** → BG-Gap is a *paired* comparison. `only_bg_t`/`only_bg_b` share only 1,516 IDs with `original`, so background-only images partly come from other photos. | `summary.json` |
-| F-06 | **Revised 2026-10-03 — mostly false.** From the filenames (`n<wnid>_<id>`) we first inferred that the IN-9 test images are ILSVRC-2012 training images, so every torchvision backbone would have trained on them. A check on Kaggle contradicts it: of a stratified random sample of 315 test IDs (25 per class from Original + 10 per class from Only-BG-T IDs not in Original; numpy seed 0), only **12 (3.8%, 95% Wilson CI 2.2–6.5%)** are in the ILSVRC-2012 train folders, and only 3 have an ILSVRC box. Full ImageNet (~14M images, 21k synsets) uses the same naming; IN-9 was most likely built from it with its own box annotations. So **~96% of the test set was never seen by our pretrained models** (near-duplicates under other IDs cannot be ruled out). **Exact count (Kaggle, `build_in9.py`, 2026-10-03): 155 of the 6,584 test IDs (2.4%) are in ILSVRC-2012 train — 98 of the 4,050 foregrounds, 101 of the 4,050 backgrounds; 72 have an ILSVRC box** (consistent with the sample). Worst-case bound: even if the 98 seen foregrounds were fully memorised, no test accuracy can move by more than 2.4 pp because of it. Lesson: a naming convention is not evidence of membership. | Kaggle notebook output, 2026-10-03 |
+| F-06 | **Revised twice — open question (2026-10-04).** (1) From the filenames we first inferred that the IN-9 test images are ILSVRC-2012 training images. (2) Name matching on Kaggle then found 155 of 6,584 test IDs (2.4%) in ILSVRC-2012 train, which we read as "only 2.4% leakage". (3) **Those were name collisions, not the same photos:** SIFT matching of the 98 "seen" foregrounds against the ILSVRC files of the same name finds **0 genuine matches** (median 3 inliers; the 2 above threshold are absurd fits with 83° rotation and 0.63 anisotropy), whereas the same photo gives hundreds. IN-9 numbers are always 5 digits, **uniform over 0–49,999** (≈20% per 10k bin), and the collision rate (2.35%) equals chance (~1,300 ILSVRC files per wnid over numbers up to ~50,000 ≈ 2.6%), concentrated where ILSVRC numbering is dense (8.3% below 10k, 0.1% above 40k). **IN-9 filenames are the authors' own numbering and say nothing about ImageNet membership.** Whether the test photos are in ILSVRC-2012 train is therefore *unknown* and can only be settled by content (near-duplicate search). Lesson, learnt twice: verify identity by content, not by name. | `results/pairs/` (`src/data/compare_pairs.py`), `results/preprocessing/`, Kaggle 2026-10-04 |
 | F-07 | Published numbers for "pretrained ResNet-50" depend on **which weights**: a user got Mixed-Same 91.0 / Mixed-Rand 84.3 instead of the README's 86.2 / 78.9; the authors attribute it to updated timm weights. | [Issue #5](https://github.com/MadryLab/backgrounds_challenge/issues/5) |
 | F-08 | The 1000→9 mapping covers 370 ImageNet classes, very unevenly (dog 116, bird 52, … primate 20, fish 16); the other 630 map to −1. | `src/data/in_to_in9.json` (official) |
 | F-09 | **Foreground size differs strongly by class**: median mask area insect 21%, bird 23%, fish 27% … dog 50%, primate 50%. The classes CONTEXT.md expects to rely most on background are also the ones with the *smallest objects*. | `results/data_audit/fg_area_per_class.csv`, `figures/fg_area_per_class.png` |
@@ -50,8 +51,8 @@ so any of us can challenge a choice later with the reasoning in front of us.
 | F-13 | **The authors filtered the *background* pool, not the foreground pool.** The 1,516 test images used both as foreground and as background all have a free strip ≥ 5.4% of the image side outside their mask's bounding rectangle; among the other 2,534 foregrounds, 18.7% have < 5% (so no Only-BG-T background could be cut from them). All 2,562 identifiable Mixed-Next backgrounds come from the Only-BG-T pool. Total distinct test image IDs: 6,584 (4,050 foregrounds ∪ 4,050 backgrounds). | Local check on `fg_mask`, 2026-10-03; `src/data/in9_test_ids.csv` |
 
 Implications we must carry into the report:
-- From F-06 (revised): only ~4% of the test images were seen by our pretrained models, so pretraining
-  leakage is a minor issue; we quantify it with a seen/unseen sensitivity check (D-011).
+- From F-06 (revised twice): we do not yet know whether the test photos are in ILSVRC-2012 train, nor
+  whether some are inside our rebuilt training selection under another name. Both need a content-based check.
 - From F-09: a per-class BG-Gap ranking (D2) cannot be read as "context consistency"
   without controlling for object size. Plot per-class BG-Gap against median FG area.
 - From F-10a: Mixed-Rand still contains some original-background pixels around the
@@ -108,7 +109,11 @@ final models only.
 ---
 
 ## D-003 — Training data: rebuild IN-9 train from ImageNet
-**Date** 2026-10-02 · **Status** **Proposed** — needs group sign-off
+**Date** 2026-10-02 · **Status** Superseded by D-014 (2026-10-04)
+
+> **Superseded by D-014 (2026-10-04).** The group moved the training experiments to RIVAL10; the IN-9
+> training rebuild is abandoned. Kept for the record: it explains why we switched.
+
 
 **Context.** F-02: no training data. F-03: training masks never existed anyway. Phases
 3–5 of our plan (background randomisation, segmentation head, saliency penalty) all need
@@ -185,6 +190,11 @@ Only 2.4% of test images have their original in ILSVRC-2012 (98 foregrounds, exa
 (compare pixels to infer resize vs crop). Only 72 test images have an ILSVRC box, so the step-6 IoU
 validation with real boxes will be small; report it with its CI.
 
+**Step 2 log (2026-10-04).** (i) Template matching of the 98 name-matched test images against simple
+preprocessings (direct resize; aspect-preserving resize + best window, short side 224–448) matched none
+(median NCC 0.05 / 0.37; `results/preprocessing/`). (ii) SIFT showed why: they are different photos (F-06).
+Step 2 therefore needs the real originals, found by content — the same search as the leakage question.
+
 **Preliminary mask quality.** Same 72 images: IoU against the official masks has a median
 of **0.90** (mean 0.77 at 224 px, 0.82 at 448 px), but 10% of images fall below
 0.31 / 0.55. This is optimistic, because our box came from the official mask (real
@@ -194,7 +204,10 @@ in our pipeline and in the official one.
 ---
 
 ## D-004 — Validation split; the test set is for reporting only
-**Date** 2026-10-02 · **Status** **Proposed** (depends on D-003) — revised 2026-10-03
+**Date** 2026-10-02 · **Status** Principle accepted; the concrete split is redone for RIVAL10 (D-014)
+
+> **Update (2026-10-04).** RIVAL10 ships only train and test, so validation will be carved out of RIVAL10's
+> train split (to be decided when we build the loader). The rule stands: select on validation, report on test.
 
 **Revision (2026-10-03).** Instead of holding out ~10% of the 5,045 training images per class, the
 validation set is drawn *in addition*: 450 per class, the same size as the official test (D-012). The
@@ -347,10 +360,15 @@ ILSVRC-2012 train (F-06, revised). Changes to the plan below:
   reason (CONTEXT.md D6: separate reliance inherited from pretraining from reliance created by
   fine-tuning), as an optional experiment.
 
-**Outcome (2026-10-04, Iteration 0b).** Removing the 155 seen test images changes every metric of
+**Reopened (2026-10-04, later).** The 155 "seen" images behind the outcome below were name collisions
+(F-06), so Iteration 0b compared a *random* subset with the rest and says nothing about leakage. Control A's
+question (which test photos did pretraining see?) is open again; a content-based near-duplicate search is the
+way to answer it.
+
+~~**Outcome (2026-10-04, Iteration 0b).** Removing the 155 seen test images changes every metric of
 E001–E003 by ≤ 0.25 pp (BG-Gap ≤ 0.24 pp). Pretraining leakage is negligible for our claims; no further
 leakage control is planned. We report this check in the appendix and re-run `python -m src.eval.leakage`
-on the final models.
+on the final models.~~ *(invalid, see above)*
 
 The original reasoning is kept below for the record.
 
@@ -400,7 +418,11 @@ epoch budget), documenting the cap.
 ---
 
 ## D-012 — Selection rules for the rebuilt IN-9
-**Date** 2026-10-03 · **Status** Accepted — implemented in `src/data/build_in9.py`, smoke-tested on a fake ImageNet layout, run on Kaggle 2026-10-03
+**Date** 2026-10-03 · **Status** Superseded by D-014 (2026-10-04); implemented in `src/data/build_in9.py` and run on Kaggle 2026-10-03
+
+> **Superseded by D-014 (2026-10-04).** The group moved the training experiments to RIVAL10; the IN-9
+> training rebuild is abandoned. Kept for the record: it explains why we switched.
+
 
 **Context.** D-003 step 3. The authors' exact selection procedure is not published, so every rule
 below either copies what we can observe in the official test set or is the simplest neutral choice.
@@ -424,8 +446,14 @@ below either copies what we can observe in the official test set or is the simpl
    not published.
 7. **Reproducibility.** Seed 0; every count, the overlap and the mix distances go to `summary.json`.
 
-**Also produced:** `test_overlap.csv`, the exact list of test images present in ILSVRC-2012 train
-(replaces the 315-image sample of F-06 and enables the D-011 seen/unseen check).
+**Also produced:** `test_overlap.csv`, test IDs whose *name* exists in ILSVRC-2012 train. **Correction
+(2026-10-04):** these are name collisions, not the same photos (F-06); the column `in_ilsvrc_train` means
+"same file name", nothing more.
+
+**Rule 2 is not enough (2026-10-04).** Excluding test images *by name* does not protect the training set: if
+the test photos are ILSVRC images under other names, some may be among our 45,405 training images. Before
+any training we must run a **content-based near-duplicate check** between the test set and our selection,
+and drop whatever it finds.
 
 **Result of the Kaggle run (2026-10-03, seed 0).**
 
@@ -471,3 +499,93 @@ through git (commit + push) before a Kaggle run.
 
 **Lesson recorded:** never use recursive `glob` on `/kaggle/input`; the ImageNet root is
 `/kaggle/input/competitions/imagenet-object-localization-challenge`.
+
+---
+
+## D-014 — Dataset strategy after the IN-9 rebuild became costly
+**Date** 2026-10-04 · **Status** **Accepted 2026-10-04 — option D (RIVAL10)**, group decision (tell the TA, since the Lab 2
+worksheet named IN-9)
+
+**Context.** Rebuilding IN-9's training set keeps uncovering problems (F-02, F-03, F-06 revised twice).
+Part of the cost came from chasing an *exact* replication of the authors' pipeline (matching their
+preprocessing, quantifying pretraining leakage); those parts are optional. What is *not* optional before
+training on a rebuilt IN-9: a content-based check that no test photo is in our training selection (D-012),
+and GrabCut masks + background strips for the mask-based interventions.
+
+| | A. Keep IN-9, cut to the essentials | B. Switch to Waterbirds | C. Hybrid |
+|---|---|---|---|
+| What | Content check test vs selection; GrabCut + strips; standard preprocessing, documented (no reverse-engineering) | All experiments on Waterbirds (Sagawa et al., 2020) | IN-9 for *diagnosis* of pretrained models (done: E001–E003, Iteration 1); Waterbirds for *all interventions* |
+| Data work left | Two scripts + Kaggle runs (≈1 week before the first fine-tuned model) | Download (HF `grodino/waterbirds`, 0.49 GB); CUB masks for mask-based interventions | As B |
+| Images | Natural, 9 classes, 8 official test variants | Synthetic composites (CUB bird on Places scene), 2 classes, 2 background types | Both |
+| Masks | GrabCut (ours) | CUB segmentations (public; alignment to be verified) | CUB |
+| Replication anchor | E001 (done) | Published ERM / Group DRO worst-group numbers | Both |
+| Speed per run | ~45 min (est.) | Minutes (4,795 training images) | Minutes |
+| Effect sizes | BG-Gap 7–14 pp; interventions may move it by a few pp (risk: within seed noise) | Large by design (95% train correlation; worst-group gaps of tens of pp) | Large |
+| Group DRO (I9) | Needs our own group labels | Native (bird × place groups) | Native |
+| Main risk | More surprises in the rebuild; small effects | Background reliance partly *by construction*; less natural | Two datasets in one story |
+
+Discarded alternatives (2026-10-03/04): Oxford-IIIT Pets and ForNet (D-003, options f, g); NICO++ /
+MetaShift (natural contexts but no masks or foreground/background variants, so no mask-based interventions).
+
+**Recommendation (Claude, 2026-10-04): C.** It ends the data forensics without discarding what IN-9 already
+gave us. The report reads naturally: *natural images show that the problem exists and how it is structured*
+(IN-9: capacity, readout, object size) → *a controlled lab tests which interventions fix it* (Waterbirds,
+where correlation strength can even become a knob). Interventions and their comparison all live on one
+dataset, so "change one thing" holds. Cost: the main comparison runs on synthetic composites — a limitation
+to state. If the group prefers A, the cheapest next step is a ~10-minute content probe on Kaggle: if the
+test photos are not ILSVRC images, A also simplifies a lot.
+
+**Update (2026-10-04, later): option D — RIVAL10** (suggested by the group). Moayeri, Pope, Balaji, Feizi,
+*A Comprehensive Study of Image Classification Model Sensitivity to Foregrounds, Backgrounds, and Visual
+Attributes*, CVPR 2022 ([site](https://mmoayeri.github.io/RIVAL10/), [code](https://github.com/mmoayeri/RIVAL10)).
+
+| | D. RIVAL10 as the lab, IN-9 kept for diagnosis |
+|---|---|
+| Data | 10 CIFAR-10-like classes, each = 2 ImageNet synsets (e.g. ship = ocean liner + container vessel); **21,178 train / 5,306 test** (official split); one 504 MB zip (download verified 2026-10-04) |
+| Images | Natural ImageNet photos with natural class–background correlations (planes/sky, ships/water, zebras/savanna, frogs/leaves) |
+| Masks | **Human-annotated `entire-object` mask for every train and test image**, plus 18 attribute masks — no GrabCut, no box mapping |
+| What it unlocks | Every mask-based intervention (I5–I8) and GradCAM mask energy (D1) directly; IN-9-style test variants (Only-FG, No-FG, Only-BG, Mixed-*) built once from the masks and evaluated with our existing pipeline; the paper's FG-vs-BG noise sensitivity as an extra metric |
+| Replication anchor | The paper's foreground/background sensitivity results for ResNet-50 (and E001–E003 on IN-9 for the motivation) |
+| Speed | ~21k training images → minutes per epoch |
+| Leakage | **Known and mostly present:** file names here are real ImageNet IDs. Test = 5,108 ILSVRC-2012 *train* images (seen by every ImageNet-pretrained backbone) + **198 ILSVRC-2012 *val* images (never seen)**, 17–26 per class; train = 20,387 + 791. The 198 give a *genuine* seen/unseen check (what Iteration 0b tried and could not do on IN-9). Plus comparative claims and, if budget allows, a from-scratch control (cheap at this size) |
+| Costs / risks | One design choice to document: how to fill the hole left by the object when building Mixed-* backgrounds (tiling as in IN-9, or OpenCV inpainting). Mask quality to be checked visually. Research-only licence: no redistribution, so the data never goes into git and each of us downloads it ourselves |
+
+**Revised recommendation (Claude, 2026-10-04): D.** It is what we wanted from IN-9 (natural images, foreground /
+background separation, masks for the interventions) without the data forensics, and it keeps the hybrid's
+structure: IN-9 diagnoses pretrained models in natural images (done), RIVAL10 hosts every intervention and its
+comparison. Waterbirds stays as the stretch "controlled correlation strength" arm.
+
+**Verified after downloading (2026-10-04).** Zip 482 MB, extracted to `C:/Users/joelb/data/RIVAL10` (outside
+OneDrive and the repo; research-only licence, never committed). Layout: `{train,test}/ordinary/` (image + attribute
+labels, merged attribute mask, attribute-mask dict) and `{train,test}/entire_object_masks/` (one mask per image,
+same file name). 80 train / 20 test masks have no image, so the usable set is **21,098 train / 5,286 test**, every
+image with an object mask; classes balanced (~2,120 / ~530 each; truck slightly fewer). Images and masks are
+224x224. Object area: median 34% of the image (p10 10-12%, p90 66-67%), close to IN-9's 36%. Visual check of 20
+test images (2 per class): masks are hand-drawn polygons, centred on the right object even when it is small (5-6%)
+or occluded, slightly generous at the boundary (a thin halo of background, as with IN-9's GrabCut masks, F-10a).
+Class-background correlations are visible (ships with cranes and water, deer and zebras on grass, planes on tarmac).
+
+**Decision (2026-10-04, group).** Option D. RIVAL10 hosts the fine-tuned baseline and every intervention;
+the official IN-9 test set stays for evaluating *pretrained* models (E001–E003, Iteration 1), which needs no
+training data.
+
+**What changes in the backlog (CONTEXT.md §7).** Nothing becomes impossible; some things change form.
+
+| Item | On RIVAL10 |
+|---|---|
+| D1 mask energy, D7 saliency sanity check | Feasible, with human masks instead of GrabCut |
+| D2 per-class BG-Gap (+ object-size control) | Feasible on the Mixed-Same / Mixed-Rand variants we build; object area from the masks |
+| D3 learning dynamics | Feasible: our test variants are evaluated every epoch |
+| D4 Mixed-Next confusion | Feasible and *better*: we choose every background's class, so "follows the background" is measurable on Mixed-Rand too |
+| D5 linear probe on Only-BG images | Feasible (Only-BG built from the masks, train and test) |
+| D6 frozen vs fine-tuned, pretrained vs scratch | Feasible; from scratch is cheap at 21k images |
+| I1–I4 generic augmentation | Feasible, no masks needed |
+| I5–I8 mask-based interventions | Feasible: masks exist for every training image |
+| I9 Group DRO | Needs groups, which natural images do not have (every image is "aligned"); only meaningful with composited training images (object × background class). Same limitation as on IN-9 |
+| Adversarial-background challenge | Rebuildable on RIVAL10 (every foreground × every background), but no published leaderboard to compare with |
+
+**What we give up.** (1) Test variants made by someone else: on RIVAL10 we build Only-FG, No-FG, Only-BG and
+Mixed-* ourselves, so our choices (how to fill the hole the object leaves) shape the numbers; we document them
+and can check sensitivity to them. (2) Number-to-number comparison of *trained* models with Xiao et al.'s tables
+(it was never possible without their training data). The replication we have is E001 on IN-9.
+

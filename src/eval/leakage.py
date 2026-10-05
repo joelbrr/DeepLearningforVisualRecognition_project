@@ -9,6 +9,10 @@ Mixed-* backgrounds may also be seen, but for Mixed-Same/Rand their identity is
 unknown (F-04), so they are not used for the split.
 
 Recomputed from stored predictions; writes results/leakage_check.csv.
+
+Caveat (2026-10-04): test_overlap.csv matches by file name, and IN-9 names turned out
+to be the authors' own numbering (F-06), so its 'seen' set is meaningless. Point
+OVERLAP_CSV at a content-based match list before trusting this check.
 """
 import sys
 

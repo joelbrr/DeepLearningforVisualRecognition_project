@@ -13,8 +13,9 @@ src/data/audit.py).
 Outputs in --out:
     selection.csv     one row per selected image: split (train/val), IN-9 label,
                       boxes, image size, largest background strip, bg_ok flag
-    test_overlap.csv  every official test ID: is it in ILSVRC-2012 train? has an
-                      ILSVRC box? (exact version of F-06)
+    test_overlap.csv  every official test ID: does a file with that *name* exist in
+                      ILSVRC-2012 train? (name collisions only: IN-9 names are the
+                      authors' own numbering, F-06)
     summary.json      counts per class at every step, wnid-mix comparison with
                       the official test set, overlap totals
 """

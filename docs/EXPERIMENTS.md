@@ -160,6 +160,12 @@ Secondary analyses (post hoc, *not* predicted in advance):
 
 ## Iteration 0b — Does pretraining leakage distort our metrics?   (runs: E001–E003, analysis only)
 
+> **INVALID (2026-10-04, later the same day).** The 155 "seen" test images were name collisions, not
+> photos in ILSVRC-2012 (F-06, revised twice): SIFT finds 0 genuine matches among them. This iteration
+> therefore compared a *random* 2.4% subset with the rest. Kept for the record because it is instructive: a
+> random split still produced two "significant" differences (BG-Gap, E002 and E003) — exactly the
+> multiple-comparisons false positives point 3 below warned about. The leakage question is open again (D-011).
+
 *Hypotheses and predictions written 2026-10-04, before looking at any seen/unseen number.*
 
 **OBSERVATION.** 155 of the 6,584 test images (2.4%) are in ILSVRC-2012 train, so our pretrained

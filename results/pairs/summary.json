@@ -1,0 +1,23 @@
+{
+  "n_pairs": 98,
+  "same_photo": 2,
+  "inliers_median": 3.0,
+  "inliers_quantiles_10_50_90": [
+    0.0,
+    3.0,
+    4.0
+  ],
+  "matched": {
+    "anisotropy_median": 0.627,
+    "rotation_deg_median_abs": 82.75,
+    "crop_covers_full_width_fraction": 1.0,
+    "crop_covers_full_height_fraction": 1.0,
+    "crop_aspect_median": 47.944,
+    "crop_x0_y0_x1_y1_median": [
+      -56.109,
+      -32.646,
+      90.636,
+      43.639
+    ]
+  }
+}
