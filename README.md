@@ -38,6 +38,13 @@ python -m src.data.build_rival10_variants
 python -m src.eval.evaluate --run-id E001-rn50-in1k-v1 --arch resnet50 --weights IMAGENET1K_V1 \
     --phase 0 --description "Pretrained ResNet-50 V1, no fine-tuning"
 python -m src.eval.evaluate --dataset rival10 --run-id E004-rn50-in1k-v1-rival10 --weights IMAGENET1K_V1
+
+# Train/validation split of RIVAL10 (already in results/rival10_split.csv)
+python -m src.data.make_rival10_split
+
+# Fine-tune ResNet-50 on RIVAL10 (on Kaggle), then record the run on the laptop
+python -m src.train.train --run-id E007-rn50-ft-noaug-s0 --condition E007-rn50-ft-noaug --seed 0
+python -m src.eval.record E007-rn50-ft-noaug-s0
 ```
 
 ## Layout
@@ -45,6 +52,7 @@ python -m src.eval.evaluate --dataset rival10 --run-id E004-rn50-in1k-v1-rival10
 ```
 src/data/     test variants (shared), IN-9 and RIVAL10 loaders, RIVAL10 variant builder, data audit
 src/models/   backbones and heads
+src/train/    fine-tuning on RIVAL10
 src/eval/     metrics (BG-Gap, Only-BG, Mixed-Next confusion, per-class) and run logging
 docs/         DECISIONS.md, EXPERIMENTS.md
 results/      experiments.csv, per_class.csv, per-run predictions

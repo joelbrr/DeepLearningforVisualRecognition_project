@@ -1,0 +1,10 @@
+variant,official,aggregated,unmapped
+original,86.79,99.28,13.06
+only_fg,71.47,94.74,28.24
+no_fg,5.36,57.92,94.06
+only_bg_b,1.57,43.8,98.2
+only_bg_t,2.14,41.63,96.91
+mixed_same,78.27,97.6,21.52
+mixed_rand,71.29,93.2,28.37
+mixed_next,71.38,92.92,28.2
+bg_gap,6.97999999999999,4.3999999999999915,

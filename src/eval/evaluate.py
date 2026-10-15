@@ -88,6 +88,52 @@ def predict(model, dataset, in1k_map, num_classes, device, batch_size, workers, 
     return pd.DataFrame(rows)
 
 
+def evaluate_variants(model, dataset, device, data_root=None, variants=VARIANTS, subsample=1,
+                      batch_size=64, workers=4, verbose=True):
+    """Predictions of `model` on every test variant of `dataset` ('in9' or 'rival10')."""
+    cfg = DATASETS[dataset]
+    classes, in1k_map = cfg['classes'], cfg['in1k_map']()
+    preds = []
+    for variant in variants:
+        ds = cfg['reader'](variant, data_root or cfg['root'])
+        assert len(ds.class_dirs) == len(classes), ds.class_dirs
+        if subsample > 1:
+            ds = Subset(ds, range(0, len(ds), subsample))
+        t0 = time.time()
+        p = predict(model, ds, in1k_map, len(classes), device, batch_size, workers, cfg['bg_label'])
+        if verbose:
+            acc = 100 * (p.pred == p.label).mean()
+            print(f'{variant:>11}: acc {acc:5.1f}%  ({len(p)} imgs, {len(p) / (time.time() - t0):.0f} img/s)',
+                  flush=True)
+        preds.append(p)
+    return pd.concat(preds, ignore_index=True)
+
+
+def report(preds, classes):
+    summary, class_table = summarize(preds, classes), per_class(preds, classes)
+    print(json.dumps({k: round(v, 2) for k, v in summary.items()}, indent=2))
+    print(class_table.round(1).to_string(index=False))
+    return summary, class_table
+
+
+def save_run(meta, preds, record=True):
+    """Write results/runs/<run_id>/{predictions.csv.gz, metrics.json}; optionally add it to the CSV.
+
+    On Kaggle we save without recording; `python -m src.eval.record <run_id>` adds the run
+    to results/experiments.csv later, on the laptop, from metrics.json.
+    """
+    summary, class_table = report(preds, DATASETS[meta['dataset']]['classes'])
+    out = log.ROOT / 'results' / 'runs' / meta['run_id']
+    out.mkdir(parents=True, exist_ok=True)
+    preds.to_csv(out / 'predictions.csv.gz', index=False)
+    (out / 'metrics.json').write_text(json.dumps(
+        {'meta': meta, 'summary': summary, 'per_class': class_table.to_dict('records')}, indent=2))
+    if record:
+        log.record_run(meta, summary, class_table)
+        print(f'recorded -> {log.RESULTS_CSV.relative_to(log.ROOT)}')
+    return summary
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--run-id', required=True)
@@ -114,36 +160,12 @@ def main():
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     model = build_model(args.arch, args.weights, args.num_classes, args.checkpoint).to(device).eval()
-    ds_cfg = DATASETS[args.dataset]
-    classes = ds_cfg['classes']
-    in1k_map = ds_cfg['in1k_map']()
-    data_root = args.data_root or ds_cfg['root']
-
-    preds = []
-    for variant in args.variants:
-        ds = ds_cfg['reader'](variant, data_root)
-        assert len(ds.class_dirs) == len(classes), ds.class_dirs
-        if args.subsample > 1:
-            ds = Subset(ds, range(0, len(ds), args.subsample))
-        t0 = time.time()
-        p = predict(model, ds, in1k_map, len(classes), device, args.batch_size, args.workers,
-                    ds_cfg['bg_label'])
-        acc = 100 * (p.pred == p.label).mean()
-        print(f'{variant:>11}: acc {acc:5.1f}%  ({len(p)} imgs, {len(p) / (time.time() - t0):.0f} img/s)')
-        preds.append(p)
-    preds = pd.concat(preds, ignore_index=True)
-
-    summary = summarize(preds, classes)
-    class_table = per_class(preds, classes)
-    print(json.dumps({k: round(v, 2) for k, v in summary.items()}, indent=2))
-    print(class_table.round(1).to_string(index=False))
+    preds = evaluate_variants(model, args.dataset, device, args.data_root, args.variants,
+                              args.subsample, args.batch_size, args.workers)
     if args.subsample > 1:
+        report(preds, DATASETS[args.dataset]['classes'])
         print('subsampled run: not recorded')
         return
-
-    out = log.ROOT / 'results' / 'runs' / args.run_id
-    out.mkdir(parents=True, exist_ok=True)
-    preds.to_csv(out / 'predictions.csv.gz', index=False)
     meta = {
         'run_id': args.run_id, 'dataset': args.dataset, 'date': date.today().isoformat(), 'phase': args.phase,
         'condition': args.condition or args.run_id, 'description': args.description,
@@ -153,10 +175,7 @@ def main():
         'intervention': args.intervention, 'seed': args.seed, 'epochs': args.epochs,
         'checkpoint': args.checkpoint, 'git_commit': git_commit(),
     }
-    (out / 'metrics.json').write_text(json.dumps(
-        {'meta': meta, 'summary': summary, 'per_class': class_table.to_dict('records')}, indent=2))
-    log.record_run(meta, summary, class_table)
-    print(f'recorded -> {log.RESULTS_CSV.relative_to(log.ROOT)}')
+    save_run(meta, preds, record=True)
 
 
 if __name__ == '__main__':

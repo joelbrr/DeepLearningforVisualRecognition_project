@@ -1,17 +1,19 @@
 # Experiments
 
-- **Numbers** come from `results/experiments.csv` (written by `python -m src.eval.evaluate`, never by hand). The table below is generated from it.
-- **Each iteration:** what we saw → our explanation → our prediction (written *before* running) → what happened → what it means.
-- Decisions (D-xxx) and checked facts (F-xx) are in [DECISIONS.md](DECISIONS.md).
+This file describes each experiment: the question, what we expected, what happened and what it means. Expectations are always written **before** running the experiment. The reasons behind the setup are in [DECISIONS.md](DECISIONS.md), which also explains the terms used here.
 
-## Metrics
+**The project.** Image classifiers sometimes recognise an object from its background instead of the object itself. We measure how much this happens and which training changes reduce it.
 
-- **Variant accuracy:** % of correct answers on each test variant (Original, Only-FG, Mixed-Rand…).
-- **BG-Gap** = accuracy on Mixed-Same − accuracy on Mixed-Rand. The object is the same in both; only the background changes. Higher = the model relies more on the background. `[a, b]` = 95% confidence interval.
-- **M-Next → BG class:** of the wrong answers on Mixed-Next, the share that names the *background's* class. Random errors would give 12.5% (IN-9) or 11.1% (RIVAL10).
-- **Chance:** 11.1% on IN-9 (9 classes), 10% on RIVAL10 (10 classes).
+## How we measure
 
-## Results table (auto-generated)
+- **Accuracy per variant:** the percentage of correct answers on each type of edited test image (original, object only, background only, object on another background…).
+- **BG-Gap:** accuracy on Mixed-Same minus accuracy on Mixed-Rand. The object is the same in both, so a larger BG-Gap means the model relies more on the background. Numbers in brackets are 95% confidence intervals.
+- **M-Next → BG class:** on Mixed-Next images, the share of wrong answers that name the background's class. Random mistakes would give 12.5% on IN-9 and 11.1% on RIVAL10.
+- **Chance level:** 11.1% on IN-9 (9 classes), 10% on RIVAL10 (10 classes).
+
+## Results table
+
+Generated automatically from `results/experiments.csv`. Numbers can only be compared within the same dataset.
 
 <!-- RESULTS:START -->
 
@@ -29,6 +31,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `E004-rn50-in1k-v1-rival10` | 1 | 86.8 | 71.5 | 5.4 | 1.6 | 2.1 | 78.3 | 71.3 | 71.4 | **7.0 [5.9, 8.1]** | 95.5 |
 | `E005-rn18-in1k-v1-rival10` | 1 | 80.3 | 60.4 | 2.8 | 1.2 | 1.5 | 70.1 | 60.7 | 61.3 | **9.4 [8.2, 10.6]** | 63.2 |
+| `E006-rn50-in1k-v2-rival10` | 1 | 91.5 | 87.4 | 8.5 | 5.3 | 4.3 | 85.2 | 78.9 | 79.2 | **6.3 [5.4, 7.3]** | 88.9 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -37,103 +40,115 @@
 | `E003-rn50-in1k-v2` | in9 | 2026-10-03 | `E003-rn50-in1k-v2` |  | Pretrained ResNet-50 (torchvision V2, heavy-augmentation recipe), 1000->9 mapping, no fine-tuning |
 | `E004-rn50-in1k-v1-rival10` | rival10 | 2026-10-05 | `E004-rn50-in1k-v1-rival10` |  | Pretrained ResNet-50 V1 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
 | `E005-rn18-in1k-v1-rival10` | rival10 | 2026-10-05 | `E005-rn18-in1k-v1-rival10` |  | Pretrained ResNet-18 V1 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
+| `E006-rn50-in1k-v2-rival10` | rival10 | 2026-10-14 | `E006-rn50-in1k-v2-rival10` |  | Pretrained ResNet-50 V2 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
 <!-- RESULTS:END -->
 
 ---
 
-## Iterations
+## Experiments
 
-<!-- Template (CONTEXT.md §6). Fill OBSERVATION, HYPOTHESIS and PREDICTION before running.
-## Iteration N — <short name>   (runs: ...)
-Observation / Hypothesis / Prediction / Change / Controls / Result / What it means
--->
+### Iteration 0 — Does our code reproduce the original paper? (IN-9, models pretrained by others: E001–E003)
 
-### Iteration 0 — Does our code reproduce the paper? (IN-9, pretrained models: E001–E003)
+**Question.** Before trusting our evaluation code, we check that it gives the numbers published by Xiao et al. We also compare three pretrained models.
 
-*Predictions written 2026-10-02, before seeing the full results.*
+**Expected** (written before running):
+- ResNet-50 V1: the same numbers as the paper.
+- ResNet-18, a smaller model: relies more on the background (BG-Gap above 7.3).
+- ResNet-50 V2, trained with strong augmentation: relies less on the background (BG-Gap below 7.3) and does worse on background-only images.
 
-**Observation.** We have no IN-9 training data, but we can test pretrained models. First, our code must reproduce the paper's numbers.
+**Result.**
 
-**Hypotheses and predictions.**
-- E001 (ResNet-50 V1): same numbers as the paper's README, within 0.5 pp.
-- E002 (ResNet-18): a weaker model relies more on the background → BG-Gap above 7.3 (guess 9–11).
-- E003 (ResNet-50 V2, trained with heavy augmentation). Two possible outcomes:
-  - (a) a better model relies less on the background → smaller BG-Gap (guess 4–6) and lower Only-BG-T;
-  - (b) our project's hypothesis: generic augmentation does not help → same BG-Gap as V1.
-
-  We expected (a).
-- All models: Only-BG-T above chance, and the background's class gets more than 12.5% of the Mixed-Next errors.
-
-**Controls.** Same test set and code for all three. V2 changes many things at once (augmentation, longer training, …), so it cannot tell us *which* change matters.
-
-**Result.** One run per model, so the CI only covers test-set noise.
-
-| | E001 RN-50 V1 | E002 RN-18 | E003 RN-50 V2 |
+| | ResNet-50 V1 | ResNet-18 | ResNet-50 V2 |
 |---|---|---|---|
-| Original | 95.5 | 94.3 | 96.7 |
-| Only-FG | 86.6 | 82.0 | 91.3 |
-| Only-BG-T | 15.9 | 15.4 | 21.7 |
+| Original images | 95.5 | 94.3 | 96.7 |
+| Background only (Only-BG-T) | 15.9 | 15.4 | 21.7 |
 | **BG-Gap** | **7.4** [6.2, 8.5] | **10.7** [9.4, 12.1] | **5.5** [4.5, 6.4] |
-| BG-Gap difference vs E001 | — | +3.3 [+1.9, +4.9] | −1.9 [−3.1, −0.7] |
-| M-Next → BG class | 24.5% | 21.9% | 23.5% |
 
-- E001 ✓: matches the paper within 0.15 pp.
-- E002 ✓: BG-Gap 10.7.
-- E003: ✓ smaller BG-Gap (5.5), but ✗ Only-BG-T went **up**, not down.
-- Mixed-Next ✓: about twice the random share.
+- Our numbers match the paper (differences of 0.15 or less).
+- ResNet-18 relies more on the background, as expected.
+- V2 relies less on the background, as expected. However, it did *better* on background-only images, not worse.
+- On Mixed-Next, about 23% of the mistakes named the background's class, twice the random level.
 
-Extra findings (not predicted):
-- (a) The official reading hides background information. With the second reading (D-007), Only-BG-T goes from 15.9% to 48.3%.
-- (b) Classes with small objects have bigger BG-Gaps (ρ = −0.81 across the 9 classes). Wheeled vehicle is the exception: big objects and a big gap, maybe because of roads.
+**Also found** (not expected):
+- The paper's way of reading the answers hides information. With a second reading (D-007), accuracy on background-only images rises from 15.9% to 48.3%.
+- Classes with small objects (insect, bird, fish) have larger BG-Gaps.
 
-**What it means.**
-1. Our code is correct.
-2. Model size matters, so we keep one model for the whole project (D-006).
-3. V2 gets *more* out of the background when it is alone, but is *less* fooled by a wrong background when the object is there. So "how much the background tells the model" and "how much the model relies on it" are different things. Idea for Phase 2: maybe augmentation helps by making the object easier to recognise (Only-FG 86.6 → 91.3), not by ignoring the background.
-4. Object size might explain the per-class differences → Iteration 1.
+**Conclusion.**
+- Our code works.
+- Model size matters, so we use one model throughout (D-006).
+- V2 gets more information from the background alone, yet is less fooled by a wrong background. A possible reason, to test later: strong augmentation makes the model better at recognising the object itself.
 
-### Iteration 0b — Leakage check on IN-9 (INVALID)
+### Iteration 0b — Leakage check on IN-9 (result not valid)
 
-We split the IN-9 test images into "seen during pretraining" and "not seen" using their file names, and found almost no effect (≤ 0.25 pp).
-Later we found that IN-9 names are not ImageNet names (F-06), so this split was **random**.
+**Question.** Did pretraining already see some IN-9 test images, and does that change the results?
 
-**Lesson:** even a random split produced two "significant" differences (BG-Gap for E002 and E003). With many comparisons, some will look significant by chance. Data: `results/leakage_check.csv`.
+**What happened.** We split the test images by file name into "seen" and "not seen" and found almost no difference. Later we learned that IN-9 file names do not correspond to ImageNet files (F-06), so the split was in fact random. The result is not valid.
 
-### Iteration 1 — Object size or typical background? (IN-9, stored predictions; planned)
+**Lesson.** Even this random split produced two differences that looked "significant". When many comparisons are made, some will look significant by chance.
 
-*Predictions written 2026-10-03.*
+### Iteration 1 — Object size or typical background? (IN-9; planned)
 
-**Observation.** Small-object classes have bigger BG-Gaps. But insects are both small *and* live in typical places, so we cannot tell which one matters.
+**Question.** Small-object classes have larger BG-Gaps. Is that because of the small object, or because those classes have very typical backgrounds (insects on leaves)?
 
-**Hypotheses.**
-- *Size:* more background pixels give the background more influence.
-- *Context:* what matters is how typical the class's background is; size does not.
-
-**Prediction.** Split each class into small-object and large-object halves.
-- If size matters, the small half has a clearly bigger BG-Gap (CI excludes 0).
-- If context matters, there is no difference.
-
-**Controls.** Each class is compared with itself. Risk: small objects may simply be harder to see. To check, compare Only-FG accuracy between the halves.
+**Expected** (written before running): we split each class into images with small objects and images with large objects.
+- If size matters, the small-object half has a clearly larger BG-Gap.
+- If only the typical background matters, the two halves are similar.
 
 **Result.** Not run yet.
 
-### Iteration 2 — Do the IN-9 patterns hold on RIVAL10? (pretrained models: E004–E006)
+### Iteration 2 — Do the same patterns appear on RIVAL10? (models pretrained by others: E004–E006)
 
-*Predictions written 2026-10-05 before running. Wording simplified the same day; the predictions did not change.*
+**Question.** We now train on RIVAL10 (D-014). Before training, we test the same three pretrained models on it. Do the patterns seen on IN-9 appear again? If they do, they are a property of the models and not of the IN-9 data.
 
-**Observation.** On IN-9, pretrained models rely on the background: ResNet-18 more than ResNet-50, and V2 less (but V2 gets more out of background-only images). We now move to RIVAL10 (D-014). We need a starting point there, and to know whether these patterns belong to the models or to IN-9.
+**Expected** (written before running, 2026-10-05):
+- Accuracy on original images of at least 95%.
+- A clearly positive BG-Gap (about 5 to 15 for ResNet-50 V1).
+- The background's class gets more than 11.1% of the Mixed-Next mistakes.
+- If the patterns repeat: BG-Gap of ResNet-18 > ResNet-50 V1 > ResNet-50 V2, and V2 better than V1 on background-only images.
+- Very low accuracy on background-only images with the paper's reading, because here only 20 of the 1,000 ImageNet classes count as an answer. The second reading will show more.
+- Largest BG-Gaps for ship, plane and frog; smallest for cat and dog.
+- The 197 test images the models never saw: if they memorised photos, accuracy is a few points lower on these, with a similar BG-Gap.
 
-**Hypotheses.**
-- *Transfer:* the same patterns appear → they are properties of the models.
-- *Dataset:* different patterns → they came from IN-9.
+**Result** (2026-10-14).
 
-**Predictions** (official reading, D-007).
-- Original ≥ 95%. BG-Gap clearly positive (guess 5–15 for E004). The background's class gets more than 11.1% of the Mixed-Next errors.
-- If *transfer*: BG-Gap order ResNet-18 > ResNet-50 V1 > ResNet-50 V2, and Only-BG-T higher for V2 than V1.
-- Many more "unmapped" answers than on IN-9 (only 20 ImageNet classes count here, against 370 on IN-9), so background-only variants will look very low. The second reading will show how much they really tell.
-- Per class: the biggest gaps for ship, plane and frog; the smallest for cat and dog.
-- 5,086 test images were seen in pretraining and 197 were not. If the models memorised photos, Original is a few pp higher on the seen ones, and the BG-Gap is about the same. The CI is about ±4 pp, so only a big effect will show.
+| | ResNet-50 V1 | ResNet-18 | ResNet-50 V2 |
+|---|---|---|---|
+| Original images (paper's reading / second reading) | 86.8 / 99.3 | 80.3 / 98.5 | 91.5 / 99.7 |
+| Background only, Only-BG-T (paper's / second reading) | 2.1 / 41.6 | 1.5 / 40.8 | 4.3 / 51.9 |
+| **BG-Gap** | **7.0** [5.9, 8.1] | **9.4** [8.2, 10.6] | **6.3** [5.4, 7.3] |
+| BG-Gap difference vs ResNet-50 V1 | — | +2.4 [+1.1, +3.7] | −0.7 [−1.9, +0.6] |
+| Mixed-Next mistakes naming the background's class | 95% | 63% | 89% |
 
-**Controls.** Same weights and code as E001–E003. We compare numbers only within RIVAL10.
+Compared with what we expected:
+- ✗ Accuracy on original images is below 95% with the paper's reading. Many answers are a *different* ImageNet class of the same kind (for example, another cat breed), which does not count. With the second reading it is about 99%.
+- ✓ The BG-Gap is clearly positive (7.0 for ResNet-50 V1).
+- ✓ When the model is wrong on Mixed-Next, it almost always names the background's class (95% for ResNet-50 V1; random would be 11%).
+- Partly ✓ for the order between models:
+  - ResNet-18 relies more on the background than ResNet-50 (a real difference).
+  - V2 is *not* clearly below V1: the interval includes 0.
+  - V2 is better than V1 on background-only images, as on IN-9.
+- ✓ Very low accuracy on background-only images with the paper's reading (2–4%), but 41–52% with the second reading.
+- ✓ Largest BG-Gaps: plane 17.4, deer 12.8, frog 11.5, ship 11.5. Smallest: dog −3.2, car 1.9, cat 2.1. Deer was not predicted.
+- ✓ Images the models had already seen: 5–8 points more accurate with the paper's reading (significant). But with the second reading the difference is under 1 point (not significant). The BG-Gap is similar, except for V2, where the unseen images show a larger gap (difference −6.1 [−12.4, −0.2]).
 
-**Result.** Pending.
+**Conclusion.**
+- Two patterns from IN-9 appear again, so they belong to the models, not to IN-9:
+  - smaller models rely more on the background;
+  - V2 gets more information from backgrounds alone.
+- "V2 relies less on the background than V1" does *not* repeat on RIVAL10, so we will not build on it.
+- Clear sign of the shortcut: when the background misleads the model, the model names the background's class.
+- Pretraining did memorise the exact ImageNet labels of photos it had seen, but this barely changes which of our 10 classes it picks. For our fine-tuned 10-class models, this should matter little.
+- Starting point for the next step: the pretrained ResNet-50 V1 has a BG-Gap of 7.0 on RIVAL10.
+
+### Iteration 3 — Does fine-tuning on RIVAL10 increase background reliance? (E007, 3 seeds; planned)
+
+**Question.** We fine-tune ResNet-50 V1 on RIVAL10 without augmentation (D-016). Does this make the model rely more on the background than the pretrained model (BG-Gap 7.0)? This model is the baseline for all later experiments.
+
+**Expected** (written before running, 2026-10-14):
+- Accuracy on original test images of at least 97%.
+- A higher BG-Gap than the pretrained model: about 9 to 15. On IN-9, the paper reports 7.3 for the pretrained model and 14.2 for a model trained on IN-9 data.
+- Background-only accuracy (Only-BG-T) of about 40–60%. The 10-class model can no longer answer "seashore".
+- A difference between seeds of about 1 point in BG-Gap.
+- During training, the BG-Gap rises early and stays high or drops later. The model learns the background before the object details.
+
+**Result.** Not run yet.

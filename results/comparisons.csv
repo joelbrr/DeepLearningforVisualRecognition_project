@@ -1,3 +1,5 @@
 date,run,reference,delta_bg_gap,ci_low,ci_high
 2026-10-03,E002-rn18-in1k-v1,E001-rn50-in1k-v1,3.33,1.93,4.86
 2026-10-03,E003-rn50-in1k-v2,E001-rn50-in1k-v1,-1.9,-3.11,-0.69
+2026-10-14,E005-rn18-in1k-v1-rival10,E004-rn50-in1k-v1-rival10,2.42,1.06,3.73
+2026-10-14,E006-rn50-in1k-v2-rival10,E004-rn50-in1k-v1-rival10,-0.68,-1.93,0.55

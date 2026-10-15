@@ -376,14 +376,12 @@ on Kaggle, with GrabCut masks).
 *RIVAL10 (all training and interventions)*
 - [ ] Each group member downloads RIVAL10 themselves (research-only licence; never in git)
 - [x] Loader + test variants built from the masks (`src/data/build_rival10_variants.py`, rules in D-015)
-- [ ] Iteration 2: pretrained RN-50 V1 / RN-18 / RN-50 V2 on the RIVAL10 variants (E004–E006).
-  E004 done (2026-10-05). If E005/E006 are missing from `results/experiments.csv`, re-run them on the laptop:
-  `python -m src.eval.evaluate --dataset rival10 --run-id E005-rn18-in1k-v1-rival10 --arch resnet18 --weights IMAGENET1K_V1 --phase 0 --workers 2`
-  `python -m src.eval.evaluate --dataset rival10 --run-id E006-rn50-in1k-v2-rival10 --arch resnet50 --weights IMAGENET1K_V2 --phase 0 --workers 2`
-  (add the same --train-data/--train-aug/--description as E004 in the CSV), then fill in Iteration 2 in docs/EXPERIMENTS.md.
-- [ ] Validation split carved from RIVAL10 train (D-004)
-- [ ] Training script on Kaggle → fine-tuned ResNet-50 baseline, 3 seeds → first fine-tuned BG-Gap
-- [ ] Seen/unseen check with the 198 ImageNet-val test images (D-011)
+- [x] Iteration 2: pretrained models on RIVAL10 (E004–E006) done 2026-10-14; see docs/EXPERIMENTS.md
+- [x] Decided: validation = 10% of RIVAL10 train, stratified, fixed seed (D-004); baseline without augmentation (D-016)
+- [ ] Upload rival10.zip to Kaggle as a private dataset (user)
+- [x] Training script `src/train/train.py` (tested on CPU with a tiny subset)
+- [ ] Baseline on Kaggle: ResNet-50, no augmentation, 3 seeds (E007, D-016) → first fine-tuned BG-Gap
+- [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)
 - ~~Seeds per condition and how we report spread~~ → D-008 (3 seeds + paired bootstrap CI)

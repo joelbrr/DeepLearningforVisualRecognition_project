@@ -1,142 +1,92 @@
 # Decisions
 
-What we decided, and why. Results of experiments are in [EXPERIMENTS.md](EXPERIMENTS.md).
-IDs never change (code and the experiment log refer to them). Replaced decisions stay at the bottom as history.
+This file lists the choices made in the project and the reason for each one. Results are in [EXPERIMENTS.md](EXPERIMENTS.md).
 
-## Current setup in short
+**The project.** Image classifiers sometimes recognise an object from its background instead of the object itself (for example, "water, so it is a fish"). We measure how much this happens and test which training changes reduce it. To measure it, we show the model edited test images, such as the object pasted onto a background from another class.
 
-- **Data:** RIVAL10 for all training and interventions. The IN-9 test set only for checking *pretrained* models (D-014).
-- **Model:** ResNet-50, starting from torchvision `IMAGENET1K_V1` weights (D-005, D-006).
-- **Measuring:** our own evaluation code (D-002) on test variants (D-015). We choose models on validation data and report on test data (D-004). 3 seeds per setup (D-008).
-- **Compute:** laptop CPU for evaluation, Kaggle GPU for training (D-010, D-013).
+## Words used here
 
-## Index
-
-| ID | Decision | Status |
-|---|---|---|
-| D-001 | All numbers go in a CSV; reasoning in two Markdown files | Active |
-| D-002 | We wrote our own evaluation code and checked it against the paper | Active |
-| D-004 | Choose models on validation data, report on test data | Active (RIVAL10 split still to make) |
-| D-005 | Start from V1 weights, not V2 | Active |
-| D-006 | ResNet-50 for everything | Active |
-| D-007 | How we read the predictions of a 1000-class model | Active |
-| D-008 | Uncertainty: bootstrap CI + 3 seeds | Active |
-| D-009 | Mixed-Next: how often the model predicts the background's class | Active |
-| D-010 | Laptop for evaluation, Kaggle for training | Active |
-| D-011 | Leakage check (did pretraining see our test images?) | Active (on RIVAL10) |
-| D-013 | Kaggle gets our code with `git clone` + a read-only token | Active |
-| D-014 | Dataset: RIVAL10 for training, IN-9 test only for pretrained models | Active |
-| D-015 | How we build the RIVAL10 test variants | Active |
-| D-003 | Rebuild the IN-9 training set ourselves | Replaced by D-014 |
-| D-012 | Rules for picking images for the rebuilt IN-9 | Replaced by D-014 |
+- **IN-9:** a test set from Xiao et al. (2021) with 9 classes, where every image also comes in edited versions.
+- **RIVAL10:** a dataset from Moayeri et al. (2022) with 10 classes and an outline (mask) of the object in every image.
+- **Variant:** an edited copy of a test image, for example "object only", "background only" or "object on another background".
+- **Mixed-Same / Mixed-Rand / Mixed-Next:** the object pasted onto a background from the same class / a random class / the next class in the list.
+- **BG-Gap:** accuracy on Mixed-Same minus accuracy on Mixed-Rand. The object is identical in both, so the difference shows how much the background helps the model.
+- **Pretrained model:** a model already trained by others on ImageNet (1.2 million photos, 1,000 classes). **Fine-tuning:** training it further on our own data.
 
 ---
 
-## Active decisions
+## Decisions in use
 
-### D-001 — How we log results (2026-10-02)
-- `results/experiments.csv` holds every number, one row per run. Only code writes it (`src/eval/evaluate.py`).
-- `EXPERIMENTS.md`: one entry per iteration. Hypothesis and prediction are written **before** running. Its results table is generated from the CSV.
-- `DECISIONS.md` (this file): choices that are not experiments.
-- Each run also saves every per-image prediction, so new metrics can be computed later without re-running.
+### D-001 — How we record results
+**Decision:** our code saves every number automatically in `results/experiments.csv`. This file and EXPERIMENTS.md explain the reasoning.
+**Why:** numbers copied by hand can contain mistakes, and the course grades the reasoning behind each experiment.
 
-**Why:** Henrik grades the reasoning step by step, and a table copied by hand drifts from the real numbers.
+### D-002 — Our own evaluation code
+**Decision:** we evaluate models with our own code (`src/eval/evaluate.py`), not the original authors' scripts.
+**Why:** their scripts need a GPU and do not save the prediction for each image. Our code gives the same numbers as the original paper (experiment E001).
 
-### D-002 — Our own evaluation code (2026-10-02)
-The official scripts need a GPU, print one number per call and do not save per-image predictions.
-We wrote `src/eval/evaluate.py`, which follows the official rules (no resize, ImageNet normalisation, D-007).
+### D-004 — Validation data and test data
+**Decision:** settings and models are chosen using validation data. Test data is used only to report final results. For RIVAL10, which has no validation set, we keep 10% of the training images aside: the same share from every class, chosen with a fixed random seed, and the list is saved in the repository.
+**Why:** choosing with the test data would make the results look better than they really are.
 
-**Check:** on IN-9 it gives 95.5 / 86.2 / 78.9 / BG-Gap 7.4. The paper's README says 95.6 / 86.2 / 78.9 / 7.3 (E001). Same numbers, so the code is correct.
+### D-005 — Starting weights
+**Decision:** we start from torchvision's "V1" ResNet-50 weights.
+**Why:** the other version ("V2") was trained with strong data augmentation, which is one of the things we want to test. Starting from V2 would add that effect to every experiment. V1 is also the version the original paper used.
 
-### D-004 — Validation vs test (2026-10-02, updated 2026-10-04)
-We pick checkpoints, hyperparameters and λ values on **validation** data only. The test set is only for the final numbers.
-We may log test results every epoch to study learning curves (D3), but we never choose anything with them.
-RIVAL10 has no validation split, so we will take one from its training set (to decide when we write the training code).
+### D-006 — Model: ResNet-50
+**Decision:** ResNet-50 for all experiments.
+**Why:** the original paper used it, so our numbers can be compared with theirs. ResNet-18 relies more on the background (experiment E002), so results from the two models cannot be mixed.
 
-### D-005 — Start from V1 weights, not V2 (2026-10-02)
-Torchvision's V2 ResNet-50 was trained with heavy augmentation (TrivialAugment, Mixup, CutMix…). That is what we want to *test* in Phase 2, so starting from V2 would mix the treatment into the baseline.
-E003 confirms it matters: V2 already has a smaller BG-Gap than V1 (−1.9 pp, CI [−3.1, −0.7]).
-V1 is also the model the paper used.
+### D-007 — Reading the answer of a pretrained model
+**Decision:** a pretrained model chooses among 1,000 ImageNet classes. We convert its answer to one of our classes. If the answer belongs to none of them (for example "seashore"), it counts as wrong, which is the original paper's rule. We also report a second reading: which of our classes received the highest probability.
+**Why:** the first rule allows comparison with the paper. The second shows information the first one hides (experiment E001).
 
-### D-006 — ResNet-50 for everything (2026-10-03)
-- The paper uses ResNet-50, and we reproduced its numbers with it (E001).
-- ResNet-18 depends more on the background (+3.3 pp BG-Gap, E002), so results would not carry over.
-- Compute is fine: ~30 runs of ~45 min fit in Kaggle's free GPU hours (3 accounts).
+### D-008 — How sure we are about a difference
+**Decision:** every result gets a 95% confidence interval. Every training setup is run 3 times with different random seeds. A difference counts only if it is larger than the variation between those runs.
+**Why:** small differences can appear by chance.
 
-The Lab 2 worksheet said ResNet-18, so we should tell the TA about the change.
-Fallback if Kaggle is too slow: ResNet-18 for *everything*, never a mix.
+### D-009 — Does the model "follow" the background?
+**Decision:** on Mixed-Next images, we count how many of the wrong answers name the background's class. If mistakes were random, this share would be 1 divided by (number of classes − 1).
+**Why:** it shows directly that the model is reading the background.
 
-### D-007 — Reading a 1000-class model (2026-10-02)
-A pretrained model predicts one of 1000 ImageNet classes. We map that class to our classes (IN-9: 370 ImageNet classes; RIVAL10: 20). If it maps to none (for example "seashore"), we count it as wrong. This is the official rule.
+### D-010 — Where we run things
+**Decision:** evaluation runs on the laptop (no GPU) and training on Kaggle (free GPU). The data and the Python environment are kept outside OneDrive.
+**Why:** the laptop has no GPU, and OneDrive slows down and can damage folders with many small files.
 
-We also keep a second reading: "which of our classes gets the most probability?". On IN-9 the difference is huge for background-only images (Only-BG-T: 15.9% official vs 48.3% with the second reading), so we report both for pretrained models.
-Fine-tuned models have a 10-way head, so the problem disappears.
+### D-011 — Did pretraining already see our test images?
+**Decision:** on RIVAL10 we compare 197 test images that the pretrained model never saw with the rest. On IN-9 this cannot be checked (F-06).
+**Why:** if the model had memorised the test images, its results would look better than they are.
 
-### D-008 — Uncertainty (2026-10-02)
-- **Test-set noise:** a 95% bootstrap CI on the BG-Gap. It is "paired": Mixed-Same and Mixed-Rand contain the same objects, so each object keeps its pair when resampling.
-- **Training noise:** 3 seeds per setup, reported as mean ± std.
-- We only claim a difference if it is bigger than the seed-to-seed spread.
+### D-013 — How our code gets to Kaggle
+**Decision:** Kaggle notebooks download our private GitHub repository using a read-only access token.
+**Why:** Kaggle then runs exactly the same code as our laptops.
 
-### D-009 — Mixed-Next metric (2026-10-02)
-On Mixed-Next the background always comes from the next class. We count which share of the wrong answers is that background class. If errors were random it would be 1/(K−1): 12.5% on IN-9, 11.1% on RIVAL10. A higher share means the model is reading the background.
+### D-014 — Dataset: RIVAL10
+**Decision:** all training uses RIVAL10. The IN-9 test set is used only to evaluate models pretrained by others.
+**Why:** IN-9's training data is no longer available (F-02), and we could not rebuild it reliably (F-06). RIVAL10 has natural photos, 10 classes and an object mask for every image, which all our planned experiments need.
+**Notes:**
+- Numbers from the two datasets cannot be compared directly; only trends can.
+- RIVAL10 may be used for research only, so its images are never added to git.
+- Other datasets considered: Waterbirds (artificial images, 2 classes), Oxford Pets (the background hardly relates to the class), ForNet (744 GB) and NICO++ (no masks).
 
-### D-010 — Where things run (2026-10-02)
-- Laptop (no GPU): evaluation of pretrained models, data checks, small GradCAM runs.
-- Kaggle (GPU): all training.
-- The Python environment is outside OneDrive (`C:/Users/joelb/venvs/dlvr`), and so is RIVAL10 (`C:/Users/joelb/data`). OneDrive syncing thousands of small files is slow and can break them.
+### D-015 — How we build the RIVAL10 test variants
+**Decision:** we create the edited test images ourselves from the masks (`src/data/build_rival10_variants.py`), following IN-9's rules:
+- **Only-FG:** object kept, rest black.
+- **No-FG:** object blacked out.
+- **Only-BG-B:** the box around the object blacked out.
+- **Only-BG-T:** a strip of background next to the object, repeated to fill the image. Only made when the strip is at least 5% of the image width or height, as in IN-9.
+- **Mixed-Same / Rand / Next:** the object pasted onto the Only-BG-T background of another test image.
 
-### D-011 — Leakage check (2026-10-03, updated 2026-10-05)
-**Question:** did the ImageNet-pretrained model already see our test images during pretraining?
-- **IN-9: we cannot tell.** Its file names are the authors' own numbering, not ImageNet names (F-06).
-- **RIVAL10: we can.** Its file names are real ImageNet names. 197 test images come from ImageNet's *validation* set, which pretraining never saw. We compare results on those 197 with the rest (`python -m src.eval.leakage`).
+**Why:** RIVAL10 does not include these images, and following IN-9's rules keeps both datasets consistent.
+**Result:** 5,283 images per variant (4,727 for Only-BG-T). The checks passed. The pairing of objects and backgrounds is saved in `results/rival10_test_variants_manifest.csv`.
 
-We also make our main claims as *differences* between setups that start from the same weights, since an effect shared by all setups cancels out.
+### D-016 — First training setup (the baseline)
+**Decision:** fine-tune the whole ResNet-50 (V1 weights) on RIVAL10, **without data augmentation**:
+- SGD, learning rate 0.01, 15 epochs;
+- 3 random seeds;
+- we keep the model from the last epoch.
 
-### D-013 — Code on Kaggle (2026-10-03)
-The repo is private. Kaggle notebooks clone it with a GitHub token that can only *read* this repo (stored as the Kaggle secret `GITHUB_TOKEN`). So Kaggle always runs the same code as our laptops, and each run records its git commit.
-Lesson: never use a recursive `glob` on `/kaggle/input` — it walks over a million ImageNet files and hangs.
-
-### D-014 — Dataset: RIVAL10 (2026-10-04, group decision)
-**Problem:** IN-9's training data is offline (F-02), training masks never existed (F-03), and rebuilding it kept hitting new problems (F-06).
-**Decision:** use **RIVAL10** (Moayeri et al., CVPR 2022) for all training and interventions:
-- 10 classes, 21,098 training / 5,286 test images, natural ImageNet photos;
-- a hand-drawn object mask for **every** image, so all mask-based experiments (I5–I8, D1) work;
-- clear background correlations (ships and water, zebras and grass, planes and runways);
-- small, so training takes minutes per epoch.
-
-Keep the **IN-9 test set** for pretrained models only (E001–E003). We cannot test RIVAL10-trained models on IN-9: the classes are different.
-
-**What we lose:**
-1. We build the test variants ourselves, so our choices affect the numbers (D-015).
-2. Numbers from the two datasets cannot be compared directly, only trends (for example "ResNet-18 depends more on the background than ResNet-50").
-
-**Backlog check:** every planned experiment still works. D4 even gets better, because we know the class of every background. Group DRO (I9) still needs mixed images to form groups, as before.
-
-**Other datasets we considered (and why not):**
-- Waterbirds: fake images (bird pasted on a scene), 2 classes.
-- Oxford Pets: the background hardly predicts the breed.
-- ForNet (ForAug paper): 744 GB, and different masks and backgrounds from our test.
-- NICO++ / MetaShift: no masks.
-
-**Licence:** RIVAL10 is research-only. Never put its images in git; each of us downloads it.
-
-### D-015 — How we build the RIVAL10 test variants (2026-10-05)
-RIVAL10 has no ready-made test variants, so `src/data/build_rival10_variants.py` makes them from the masks. We copy IN-9's rules wherever we know them:
-
-| Variant | How we make it |
-|---|---|
-| Only-FG | object kept, rest black |
-| No-FG | object painted black |
-| Only-BG-B | object's bounding box painted black |
-| Only-BG-T | the largest strip of background beside the object's box, repeated to fill the image (only if the strip is ≥ 5% of the image side, as in IN-9, F-13) |
-| Mixed-Same / Rand / Next | object pasted on the Only-BG-T background of another test image: same class / random class (any of the 10) / next class |
-
-- Images with an empty mask are skipped (3 in test, 8 in train).
-- Result: 5,283 images per variant (4,727 for Only-BG-T).
-- Checks: in Mixed-Rand the background matches the object's class 9.6% of the time (expected 10%), and Mixed-Next always uses the next class.
-- Visual check: OK, with the same flaws as IN-9 (repeated tiles are visible, and the mask edge keeps a thin line of the original background).
-- Images are stored outside git (licence). The list of which background went with which object is in `results/rival10_test_variants_manifest.csv`.
-- Later robustness check: fill the hole by inpainting instead of tiling.
+**Why:** each later experiment adds one change to this baseline (for example, one type of augmentation), so the effect of that change can be measured on its own. Keeping the last epoch avoids picking a "best" epoch in a way that could favour one setup.
 
 ---
 
@@ -144,38 +94,25 @@ RIVAL10 has no ready-made test variants, so `src/data/build_rival10_variants.py`
 
 | ID | Fact |
 |---|---|
-| F-01 | The IN-9 download is the **test set only**: 8 variants × 4,050 images (450 per class), 224×224, plus masks. |
-| F-02 | IN-9's **training data is offline**: every Dropbox link is disabled (GitHub issues #9, #11, #12; no mirror found). |
-| F-03 | IN-9 **training masks were never published** (issue #7). |
-| F-04 | In all three IN-9 `mixed_*` folders, the file name shows the Mixed-Next background, even in Mixed-Same and Mixed-Rand. So for IN-9 we only know the background class in Mixed-Next. |
-| F-05 | IN-9's Original, Only-FG, No-FG and Mixed-* use the **same 4,050 objects**, so their comparisons are paired. |
-| F-06 | **IN-9 file names are not ImageNet names.** 155 test names (2.4%) also exist in ImageNet's training set, but SIFT shows they are different photos: pure chance. IN-9 numbers are spread evenly between 0 and 49,999, and 2.4% is exactly the chance rate. So we cannot tell whether pretraining saw IN-9's test photos. (We first got this wrong twice; see EXPERIMENTS, Iteration 0b.) |
-| F-07 | "Pretrained ResNet-50" numbers depend on which weights are used (issue #5). We always record the exact weight name. |
-| F-08 | IN-9 maps 370 ImageNet classes to its 9 classes, very unevenly (dog 116 … fish 16). |
-| F-09 | In IN-9, **object size differs a lot by class**: the object covers a median 21% of the image for insect and 50% for dog. The classes we expected to depend most on the background are also the ones with the smallest objects. |
-| F-10 | IN-9 visual check: the masks let some original background into Mixed-* images; "backgrounds" can contain other objects (for example people next to instruments); tiled backgrounds look repetitive. |
-| F-11 | Kaggle's ImageNet copy has bounding boxes for training images. |
-| F-12 | ImageNet has enough boxed images for every IN-9 class (fish, the smallest, has 8,004). |
-| F-13 | In IN-9, only images with a background strip ≥ 5.4% of the image side were used as backgrounds. Objects were not filtered. |
+| F-01 | The IN-9 download contains only the test set: 4,050 images (450 per class), each in 8 variants. |
+| F-02 | IN-9's training data is no longer available: all download links are dead. |
+| F-03 | The masks for IN-9's training images were never published. |
+| F-04 | In IN-9, the background class can be read from the file name only for Mixed-Next images. |
+| F-05 | IN-9's variants use the same 4,050 objects, so results can be compared image by image. |
+| F-06 | IN-9 file names are not ImageNet file names. Some names match by chance, but they are different photos. So we cannot know whether pretrained models saw IN-9's test photos. |
+| F-07 | Results of "pretrained ResNet-50" depend on the exact weights used, so we always record them. |
+| F-08 | IN-9 groups 370 ImageNet classes into its 9 classes, very unevenly (dog: 116, fish: 16). |
+| F-09 | In IN-9, objects in some classes are much smaller than in others (insects cover about 21% of the image, dogs about 50%). |
+| F-10 | In IN-9's edited images, the mask edges keep a little of the original background, and repeated background tiles are visible. |
+| F-11 | Kaggle's copy of ImageNet includes object boxes for training images. |
+| F-12 | ImageNet has enough images with object boxes for every IN-9 class. |
+| F-13 | In IN-9, only images with enough free background (a strip of at least about 5% of the image) were used as backgrounds. |
 
-**For the report:** the BG-Gap is probably an *underestimate*, because the mask edge keeps a little of the original background in Mixed-Rand (F-10). The per-class BG-Gap on IN-9 is mixed up with object size (F-09).
+**Note for the report:** the BG-Gap probably underestimates how much models rely on the background, because mask edges keep a little of the original background (F-10).
 
 ---
 
-## Replaced decisions (history)
+## Earlier decisions no longer used
 
-### D-003 — Rebuild the IN-9 training set ourselves (2026-10-02) → replaced by D-014
-**Plan:** take the ImageNet training images of IN-9's classes that have a bounding box, leave out the test images, and make masks with GrabCut (the authors' method).
-**What happened:**
-- Image selection worked (D-012).
-- GrabCut was fast enough (0.24 s per image at 224 px) and matched the official masks well (median IoU 0.90 on 72 images).
-- But we could not match the test images to their ImageNet originals: the names were not real ImageNet names (F-06). Without that, we could not work out how the test images were cropped, nor be sure no test photo ended up in our training set.
-
-The group switched to RIVAL10 (D-014).
-
-### D-012 — Rules for picking images for the rebuilt IN-9 (2026-10-03) → replaced by D-014
-- 5,045 train + 450 validation images per class, from ImageNet images with a box.
-- The mix of sub-classes (for example dog breeds) matched to the test set.
-- Test images excluded by name.
-
-The script ran on Kaggle (`src/data/build_in9.py`, output in `results/in9_rebuild/`). Excluding test images by name turned out not to be enough (F-06).
+- **D-003 — Rebuild IN-9's training set ourselves** (replaced by D-014). We tried to collect the same kind of ImageNet images and create masks. It failed because we could not match IN-9's test images to the original ImageNet files (F-06).
+- **D-012 — Rules for choosing those images** (replaced by D-014). The selection script (`src/data/build_in9.py`) worked, but it is no longer needed.
