@@ -180,3 +180,19 @@ Compared with what we expected:
 - This differs from the IN-9 paper (7.3 → 14.2). They trained from scratch for 200 epochs; we only adapt a pretrained model. A from-scratch control (D6 in the plan) would test this explanation.
 - **This model is the baseline:** BG-Gap 4.2 ± 0.13. Because the seeds agree so closely, a change of about 0.5 points in later experiments will be detectable.
 
+### Iteration 4 — Does standard augmentation reduce background reliance? (E008, 3 seeds; planned)
+
+**Question.** We repeat the baseline (E007) with one change: random crops and horizontal flips on the training images (D-017). This is the first test of the project's main idea. Augmentation that changes the object and the background *together* should not teach the model to ignore the background.
+
+**Expected** (written before running, 2026-10-28):
+- Accuracy on original images stays about 99% (there is no room to improve).
+- **Main prediction:** the BG-Gap does not change. It stays within ±0.5 of the baseline's 4.2 (about 3× the seed variation).
+- Two other outcomes are possible, and both would be interesting:
+  - **BG-Gap goes down and object-only accuracy (Only-FG, 93.9 in the baseline) goes up:** augmentation helps by making the object easier to recognise (the idea from Iteration 0).
+  - **BG-Gap and background-only accuracy (Only-BG-T, 41.4) go up:** small crops sometimes contain only background, but they keep the class label, so the model learns "this background = this class".
+- Training accuracy rises more slowly than in the baseline (the task is harder), but validation accuracy ends about the same.
+
+**Controls.** Everything else as E007: same model, settings, 15 epochs, seeds 0–2, same test images.
+
+**Result.** Not run yet.
+

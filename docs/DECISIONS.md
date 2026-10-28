@@ -88,6 +88,18 @@ This file lists the choices made in the project and the reason for each one. Res
 
 **Why:** each later experiment adds one change to this baseline (for example, one type of augmentation), so the effect of that change can be measured on its own. Keeping the last epoch avoids picking a "best" epoch in a way that could favour one setup.
 
+### D-017 — How augmentation is applied
+**Decision:**
+- Augmentation is applied **only to training images**, which are always the original RIVAL10 photos.
+- Validation and test images, including all test variants (Mixed-Same, Mixed-Rand, No-FG…), are never augmented. They are identical for every model.
+- The first augmentation (experiment E008) is the standard ImageNet recipe:
+  - **random crop:** a piece covering 8–100% of the image area, with a slightly changed width/height ratio, resized back to 224×224;
+  - **horizontal flip** with probability 0.5.
+
+  Nothing else (no colour changes). Stronger augmentations come later, one per experiment.
+
+**Why:** augmenting the test images would change what we measure. Keeping the test identical means any change in BG-Gap comes from the training alone.
+
 ---
 
 ## Facts we checked
