@@ -32,6 +32,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E004-rn50-in1k-v1-rival10` | 1 | 86.8 | 71.5 | 5.4 | 1.6 | 2.1 | 78.3 | 71.3 | 71.4 | **7.0 [5.9, 8.1]** | 95.5 |
 | `E005-rn18-in1k-v1-rival10` | 1 | 80.3 | 60.4 | 2.8 | 1.2 | 1.5 | 70.1 | 60.7 | 61.3 | **9.4 [8.2, 10.6]** | 63.2 |
 | `E006-rn50-in1k-v2-rival10` | 1 | 91.5 | 87.4 | 8.5 | 5.3 | 4.3 | 85.2 | 78.9 | 79.2 | **6.3 [5.4, 7.3]** | 88.9 |
+| `E007-rn50-ft-noaug` | 3 | 99.0 ± 0.0 | 93.9 ± 1.2 | 53.5 ± 1.6 | 41.8 ± 2.3 | 41.4 ± 1.2 | 97.3 ± 0.2 | 93.2 ± 0.1 | 93.4 ± 0.7 | **4.2 ± 0.1** | 58.9 ± 1.7 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -41,6 +42,9 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E004-rn50-in1k-v1-rival10` | rival10 | 2026-10-05 | `E004-rn50-in1k-v1-rival10` |  | Pretrained ResNet-50 V1 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
 | `E005-rn18-in1k-v1-rival10` | rival10 | 2026-10-05 | `E005-rn18-in1k-v1-rival10` |  | Pretrained ResNet-18 V1 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
 | `E006-rn50-in1k-v2-rival10` | rival10 | 2026-10-14 | `E006-rn50-in1k-v2-rival10` |  | Pretrained ResNet-50 V2 on RIVAL10 test variants, 1000->10 mapping, no fine-tuning |
+| `E007-rn50-ft-noaug-s0` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
+| `E007-rn50-ft-noaug-s1` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
+| `E007-rn50-ft-noaug-s2` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
 <!-- RESULTS:END -->
 
 ---
@@ -140,7 +144,7 @@ Compared with what we expected:
 - Pretraining did memorise the exact ImageNet labels of photos it had seen, but this barely changes which of our 10 classes it picks. For our fine-tuned 10-class models, this should matter little.
 - Starting point for the next step: the pretrained ResNet-50 V1 has a BG-Gap of 7.0 on RIVAL10.
 
-### Iteration 3 — Does fine-tuning on RIVAL10 increase background reliance? (E007, 3 seeds; planned)
+### Iteration 3 — Does fine-tuning on RIVAL10 increase background reliance? (E007, 3 seeds)
 
 **Question.** We fine-tune ResNet-50 V1 on RIVAL10 without augmentation (D-016). Does this make the model rely more on the background than the pretrained model (BG-Gap 7.0)? This model is the baseline for all later experiments.
 
@@ -151,4 +155,28 @@ Compared with what we expected:
 - A difference between seeds of about 1 point in BG-Gap.
 - During training, the BG-Gap rises early and stays high or drops later. The model learns the background before the object details.
 
-**Result.** Not run yet.
+**Result** (2026-10-28, 3 seeds, mean ± std).
+
+| | Pretrained, paper's reading (E004) | Pretrained, second reading (E004) | Fine-tuned (E007) |
+|---|---|---|---|
+| Original images | 86.8 | 99.3 | **99.0** ± 0.05 |
+| Background only (Only-BG-T) | 2.1 | 41.6 | **41.4** ± 1.2 |
+| **BG-Gap** | 7.0 | 4.4 | **4.2** ± 0.13 |
+| Mixed-Next mistakes naming the background's class | 95% | — | 59% |
+
+- The second reading picks the best of our 10 classes, like the fine-tuned model does. So it is the fair comparison.
+- Fine-tuned minus pretrained (second reading), per seed: −0.2, −0.4 and −0.1 points. All intervals include 0.
+
+Compared with what we expected:
+- ✓ Accuracy on original images: 99.0%.
+- ✗ The BG-Gap did **not** rise. It stays at the pretrained level (4.2 vs 4.4). The drop from 7.0 is only caused by the paper's reading, which counts "wrong ImageNet class" answers as errors.
+- ✓ Background-only accuracy: 41%, the same as the pretrained model with the second reading.
+- ✓ The seeds agree even more than expected: the BG-Gap varies by only ±0.13.
+- ✓ During training the BG-Gap is highest in the first 1–3 epochs (5.2–7.9) and then drops to about 4.2. Training accuracy reaches 100% by epoch 6.
+- Per class (mean of 3 seeds): deer 10.2, plane 5.9, ship 5.9, frog 5.0 … car −0.1. The same order as the pretrained model.
+
+**Conclusion.**
+- Fine-tuning for 15 epochs does not change how much the model relies on the background. The ResNet-50 brings that reliance from ImageNet pretraining.
+- This differs from the IN-9 paper (7.3 → 14.2). They trained from scratch for 200 epochs; we only adapt a pretrained model. A from-scratch control (D6 in the plan) would test this explanation.
+- **This model is the baseline:** BG-Gap 4.2 ± 0.13. Because the seeds agree so closely, a change of about 0.5 points in later experiments will be detectable.
+

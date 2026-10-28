@@ -380,7 +380,8 @@ on Kaggle, with GrabCut masks).
 - [x] Decided: validation = 10% of RIVAL10 train, stratified, fixed seed (D-004); baseline without augmentation (D-016)
 - [ ] Upload rival10.zip to Kaggle as a private dataset (user)
 - [x] Training script `src/train/train.py` (tested on CPU with a tiny subset)
-- [ ] Baseline on Kaggle: ResNet-50, no augmentation, 3 seeds (E007, D-016) → first fine-tuned BG-Gap
+- [x] Baseline E007 (ResNet-50, no augmentation, 3 seeds): BG-Gap 4.2 ± 0.13, same as pretrained (Iteration 3)
+- [ ] Next: Phase 2, generic augmentation (I1 flip+crop first) vs baseline
 - [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)
