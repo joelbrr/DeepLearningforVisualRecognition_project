@@ -23,8 +23,14 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 _MIXED_NAME = re.compile(r'fg_(.+?)_bg_(.+)')
 
 
-def eval_transform():
-    return transforms.Compose([
+NATIVE_SIZE = 224  # every IN-9 and RIVAL10 test image is 224x224
+
+
+def eval_transform(size=None):
+    """Test transform. `size` enlarges the whole image to size x size (no crop), so the
+    object and the background grow together; None keeps the native 224 x 224."""
+    resize = [transforms.Resize((size, size))] if size and size != NATIVE_SIZE else []
+    return transforms.Compose(resize + [
         transforms.ToTensor(),
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])

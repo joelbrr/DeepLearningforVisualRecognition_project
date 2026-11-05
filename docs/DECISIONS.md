@@ -100,6 +100,14 @@ This file lists the choices made in the project and the reason for each one. Res
 
 **Why:** augmenting the test images would change what we measure. Keeping the test identical means any change in BG-Gap comes from the training alone.
 
+### D-018 — Enlarged test images, only as a check (Proposed)
+**Decision:**
+- All main results use the test images as they are (224 × 224).
+- Only to test an explanation (Iteration 5), we also evaluate some models with the whole test image enlarged (`--test-size`). The same enlargement is applied to every image and every variant, and fixed before seeing results.
+- These runs are recorded with their size in the `test_size` column. They are never used to choose a model or to report a "better" score.
+
+**Why:** changing test images is fine when it is the same fixed rule for every model and is reported openly (as in Touvron et al., 2019). It is not fine when it is chosen after seeing which version gives the best score, because that is like tuning on the test set (D-004).
+
 ---
 
 ## Facts we checked

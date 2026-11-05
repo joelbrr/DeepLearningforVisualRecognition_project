@@ -26,7 +26,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 from src.data.rival10 import CLASSES, RAW_ROOT, VARIANTS_ROOT
-from src.data.variants import IMAGENET_MEAN, IMAGENET_STD
+from src.data.variants import IMAGENET_MEAN, IMAGENET_STD, NATIVE_SIZE
 from src.eval import log
 from src.eval.evaluate import evaluate_variants, git_commit, save_run
 from src.eval.metrics import summarize
@@ -164,7 +164,7 @@ def main():
         'arch': args.arch, 'init_weights': args.weights, 'head': f'{len(CLASSES)}-way',
         'train_data': f'RIVAL10 train split ({len(train_rows)} images)', 'train_aug': args.aug,
         'intervention': '', 'seed': args.seed, 'epochs': args.epochs,
-        'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'git_commit': git_commit(),
+        'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'test_size': NATIVE_SIZE, 'git_commit': git_commit(),
     }
     if args.subset < 1 or args.test_subsample > 1:
         print('debug run (subset or subsampled test): saved, not recorded')

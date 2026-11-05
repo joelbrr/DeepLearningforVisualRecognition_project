@@ -237,3 +237,24 @@ Compared with what we expected:
 - **New explanation (not tested yet):** the crops zoom in, so in training the objects look bigger than in the test images. Small test objects then look "too small", the model recognises them less well (Only-FG small: 86.8 → 82.5), and the background decides more often. This is the known train/test size mismatch from Touvron et al. (2019, "FixRes").
 - E008 changed two things at once (crop and flip). The flip is very unlikely to cause this, but we have not tested it alone.
 
+
+### Iteration 5 — Is the E008 rise caused by object size? (E009, seed 0; planned)
+
+**Question.** Iteration 4 suggested that crop augmentation makes objects look bigger in training than in the test images (object share 52% vs 38%). If that mismatch causes the higher BG-Gap, enlarging the test images should bring E008's BG-Gap back down. No training is needed: we evaluate the same models with the test images enlarged (D-018).
+
+**Setup.**
+- Models: E007 and E008, seed 0. E007 seed 0 is retrained with the same code and seed, because its weights were not kept. Its numbers at 224 must match the original E007-s0.
+- Test sizes: 256, 288 and 320 pixels per side. The whole image is enlarged (no crop), so the object and the background grow together. 224 is the normal size (already measured).
+- Everything else as before: same test images, same metrics.
+
+**Expected** (written before running, 2026-11-05):
+- If the size explanation is right:
+  - E008's BG-Gap goes down at 256–288. Its lowest value is 5.5 or less (E008-s0 at 224: 7.2).
+  - E008's object-only accuracy (Only-FG) on small objects goes up.
+  - E007's BG-Gap does not go down (it stays at 4.0 or more). E007 was trained on objects at their normal size, so enlarging them does not help it.
+  - So the difference between E008 and E007 shrinks from about 3 points to 1.5 or less.
+- The explanation is wrong if E008's BG-Gap stays about 7 at all sizes, or if both models go down by the same amount (then larger images simply help any model, and the size mismatch is not special to E008).
+
+**Limits.** One seed per model. Changes between sizes are judged with the paired bootstrap (same model, same images). These enlarged results are only used to understand E008. The main results stay at 224.
+
+**Result.** Not run yet.

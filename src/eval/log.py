@@ -22,7 +22,7 @@ DATASET_TITLES = {'in9': 'IN-9 — official test set (Xiao et al.)',
 META_COLUMNS = [
     'run_id', 'dataset', 'date', 'phase', 'condition', 'description',
     'arch', 'init_weights', 'head', 'train_data', 'train_aug', 'intervention',
-    'seed', 'epochs', 'checkpoint', 'git_commit',
+    'seed', 'epochs', 'checkpoint', 'test_size', 'git_commit',
 ]
 METRIC_COLUMNS = [f'acc_{v}' for v in VARIANTS] + [
     'bg_gap', 'bg_gap_ci_low', 'bg_gap_ci_high',

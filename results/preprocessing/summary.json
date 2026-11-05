@@ -1,0 +1,23 @@
+{
+  "n_images": 98,
+  "n_matched_ncc_ge_0.95": 0,
+  "winner_counts": {},
+  "uniform_centred_fraction": null,
+  "uniform_short_side_counts": {},
+  "ncc_median": {
+    "resize": 0.0519,
+    "uniform": 0.3657
+  },
+  "masks": {
+    "n_images": 46,
+    "iou_224_median": 0.122,
+    "iou_full_median": 0.113,
+    "iou_224_mean": 0.228,
+    "iou_full_mean": 0.213,
+    "iou_box_only_median": 0.262,
+    "official_outside_box_median": 0.226,
+    "sec_full_mean": 1.335,
+    "gc_failures_224": 8,
+    "gc_failures_full": 0
+  }
+}

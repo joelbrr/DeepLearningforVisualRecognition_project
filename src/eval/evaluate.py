@@ -30,7 +30,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 
 from src.data import in9, rival10
-from src.data.variants import VARIANTS, VariantDataset
+from src.data.variants import NATIVE_SIZE, VARIANTS, VariantDataset, eval_transform
 from src.eval import log
 from src.eval.metrics import per_class, summarize
 from src.models.build import build_model
@@ -89,13 +89,16 @@ def predict(model, dataset, in1k_map, num_classes, device, batch_size, workers, 
 
 
 def evaluate_variants(model, dataset, device, data_root=None, variants=VARIANTS, subsample=1,
-                      batch_size=64, workers=4, verbose=True):
-    """Predictions of `model` on every test variant of `dataset` ('in9' or 'rival10')."""
+                      batch_size=64, workers=4, verbose=True, test_size=None):
+    """Predictions of `model` on every test variant of `dataset` ('in9' or 'rival10').
+
+    `test_size` enlarges the test images (Iteration 5); None keeps them at 224 x 224.
+    """
     cfg = DATASETS[dataset]
     classes, in1k_map = cfg['classes'], cfg['in1k_map']()
     preds = []
     for variant in variants:
-        ds = cfg['reader'](variant, data_root or cfg['root'])
+        ds = cfg['reader'](variant, data_root or cfg['root'], eval_transform(test_size))
         assert len(ds.class_dirs) == len(classes), ds.class_dirs
         if subsample > 1:
             ds = Subset(ds, range(0, len(ds), subsample))
@@ -152,6 +155,8 @@ def main():
     ap.add_argument('--epochs', type=int, default=None)
     ap.add_argument('--data-root', default=None, help='variants root; defaults to the dataset\'s')
     ap.add_argument('--variants', nargs='+', default=VARIANTS)
+    ap.add_argument('--test-size', type=int, default=None,
+                    help=f'enlarge test images to this many pixels per side (default: native {NATIVE_SIZE})')
     ap.add_argument('--subsample', type=int, default=1,
                     help='evaluate every k-th image (keeps FG pairing); k>1 is never recorded')
     ap.add_argument('--batch-size', type=int, default=64)
@@ -161,7 +166,7 @@ def main():
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     model = build_model(args.arch, args.weights, args.num_classes, args.checkpoint).to(device).eval()
     preds = evaluate_variants(model, args.dataset, device, args.data_root, args.variants,
-                              args.subsample, args.batch_size, args.workers)
+                              args.subsample, args.batch_size, args.workers, test_size=args.test_size)
     if args.subsample > 1:
         report(preds, DATASETS[args.dataset]['classes'])
         print('subsampled run: not recorded')
@@ -173,7 +178,7 @@ def main():
         'head': f'in1k->{args.dataset} map' if args.num_classes == 1000 else f'{args.num_classes}-way',
         'train_data': args.train_data, 'train_aug': args.train_aug,
         'intervention': args.intervention, 'seed': args.seed, 'epochs': args.epochs,
-        'checkpoint': args.checkpoint, 'git_commit': git_commit(),
+        'checkpoint': args.checkpoint, 'test_size': args.test_size or NATIVE_SIZE, 'git_commit': git_commit(),
     }
     save_run(meta, preds, record=True)
 
