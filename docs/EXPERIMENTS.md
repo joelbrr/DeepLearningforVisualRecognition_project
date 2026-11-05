@@ -33,6 +33,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E005-rn18-in1k-v1-rival10` | 1 | 80.3 | 60.4 | 2.8 | 1.2 | 1.5 | 70.1 | 60.7 | 61.3 | **9.4 [8.2, 10.6]** | 63.2 |
 | `E006-rn50-in1k-v2-rival10` | 1 | 91.5 | 87.4 | 8.5 | 5.3 | 4.3 | 85.2 | 78.9 | 79.2 | **6.3 [5.4, 7.3]** | 88.9 |
 | `E007-rn50-ft-noaug` | 3 | 99.0 ± 0.0 | 93.9 ± 1.2 | 53.5 ± 1.6 | 41.8 ± 2.3 | 41.4 ± 1.2 | 97.3 ± 0.2 | 93.2 ± 0.1 | 93.4 ± 0.7 | **4.2 ± 0.1** | 58.9 ± 1.7 |
+| `E008-rn50-ft-flipcrop` | 3 | 98.6 ± 0.1 | 92.4 ± 1.1 | 50.6 ± 2.9 | 41.3 ± 1.9 | 42.1 ± 1.3 | 96.8 ± 0.2 | 89.7 ± 0.3 | 90.7 ± 0.7 | **7.1 ± 0.3** | 55.4 ± 1.2 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -45,6 +46,9 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E007-rn50-ft-noaug-s0` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
 | `E007-rn50-ft-noaug-s1` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
 | `E007-rn50-ft-noaug-s2` | rival10 | 2026-10-24 | `E007-rn50-ft-noaug` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, no augmentation (baseline, D-016) |
+| `E008-rn50-ft-flipcrop-s0` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
+| `E008-rn50-ft-flipcrop-s1` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
+| `E008-rn50-ft-flipcrop-s2` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
 <!-- RESULTS:END -->
 
 ---
@@ -180,7 +184,7 @@ Compared with what we expected:
 - This differs from the IN-9 paper (7.3 → 14.2). They trained from scratch for 200 epochs; we only adapt a pretrained model. A from-scratch control (D6 in the plan) would test this explanation.
 - **This model is the baseline:** BG-Gap 4.2 ± 0.13. Because the seeds agree so closely, a change of about 0.5 points in later experiments will be detectable.
 
-### Iteration 4 — Does standard augmentation reduce background reliance? (E008, 3 seeds; planned)
+### Iteration 4 — Does standard augmentation reduce background reliance? (E008, 3 seeds)
 
 **Question.** We repeat the baseline (E007) with one change: random crops and horizontal flips on the training images (D-017). This is the first test of the project's main idea. Augmentation that changes the object and the background *together* should not teach the model to ignore the background.
 
@@ -194,5 +198,42 @@ Compared with what we expected:
 
 **Controls.** Everything else as E007: same model, settings, 15 epochs, seeds 0–2, same test images.
 
-**Result.** Not run yet.
+**Result** (2026-10-31, 3 seeds, mean ± std). The Kaggle run was done twice (the first copy was lost) and gave exactly the same numbers.
+
+| | No augmentation (E007) | Crop + flip (E008) | Difference |
+|---|---|---|---|
+| Original images | 99.0 ± 0.05 | 98.6 ± 0.07 | −0.4 |
+| Object only (Only-FG) | 93.9 ± 1.2 | 92.4 ± 1.1 | −1.5 |
+| Background only (Only-BG-T) | 41.4 ± 1.2 | 42.1 ± 1.3 | +0.7 |
+| Mixed-Same | 97.3 ± 0.2 | 96.8 ± 0.2 | −0.5 |
+| Mixed-Rand | 93.2 ± 0.1 | 89.7 ± 0.3 | **−3.4** |
+| **BG-Gap** | 4.2 ± 0.13 | **7.1 ± 0.34** | **+2.9** |
+
+- Paired difference E008 − E007, per seed: +2.9 [+2.2, +3.8], +3.3 [+2.5, +4.2], +2.4 [+1.7, +3.2]. No interval includes 0.
+
+Compared with what we expected:
+- ✓ Accuracy on original images: 98.6%.
+- ✗ **Main prediction wrong:** the BG-Gap did not stay at 4.2. It **rose** to 7.1, so this augmentation makes background reliance *worse*.
+- ✗ The rise does not come from background-only accuracy (Only-BG-T barely moves, +0.7). It comes from Mixed-Rand: the model is misled more often when the background belongs to another class.
+- ✓ Training accuracy rises more slowly (98% at the end instead of 100%). Validation ends about the same (98.9 vs 99.1).
+
+**Looking closer** (analyses chosen after seeing the result; script: `src/eval/iteration4_analysis.py`):
+- **Mixed-Rand mistakes** (background from another class): the model names the background's class more often (2.8% → 4.4%), and makes other mistakes more often too (4.5% → 6.7%).
+- **Small objects carry the effect.** We split the test images into three equal groups by object size:
+
+  | Object size (share of image) | BG-Gap E007 | BG-Gap E008 | Only-FG E007 | Only-FG E008 |
+  |---|---|---|---|---|
+  | small (< 24%) | 10.1 | 15.6 | 86.8 | 82.5 |
+  | medium (24–45%) | 2.2 | 4.8 | 96.8 | 95.9 |
+  | large (> 45%) | 0.2 | 0.8 | 98.2 | 98.7 |
+
+- **Per class:** the largest rises are ship (+6.7), deer (+6.2) and frog (+6.0), classes with a typical background (water, grass). Car and dog do not change.
+- **What the random crops contain** (simulated on 3,000 training images): crops with almost no object are rare (6% show ≤ 10% object). On average, the object fills 52% of a crop but only 38% of the full image. So the crop mostly makes objects look **bigger** during training.
+- **During training** (seed 0): the BG-Gap is about 7 from the first epoch and stays there. In E007 it dropped to 4.2.
+
+**Conclusion.**
+- Standard crop + flip augmentation increases the BG-Gap by about 3 points. This supports the project's idea that augmentation that moves the object and the background together does not reduce background reliance. Here it even increases it.
+- Our first explanation (crops with only background) is unlikely, because such crops are rare and background-only accuracy did not change.
+- **New explanation (not tested yet):** the crops zoom in, so in training the objects look bigger than in the test images. Small test objects then look "too small", the model recognises them less well (Only-FG small: 86.8 → 82.5), and the background decides more often. This is the known train/test size mismatch from Touvron et al. (2019, "FixRes").
+- E008 changed two things at once (crop and flip). The flip is very unlikely to cause this, but we have not tested it alone.
 
