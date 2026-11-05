@@ -6,3 +6,12 @@ date,run,reference,delta_bg_gap,ci_low,ci_high
 2026-10-31,E008-rn50-ft-flipcrop-s0,E007-rn50-ft-noaug-s0,2.93,2.16,3.8
 2026-10-31,E008-rn50-ft-flipcrop-s1,E007-rn50-ft-noaug-s1,3.33,2.52,4.15
 2026-10-31,E008-rn50-ft-flipcrop-s2,E007-rn50-ft-noaug-s2,2.44,1.67,3.22
+2026-11-05,E009-rn50-ft-noaug-s0-test256,E007-rn50-ft-noaug-s0,0.62,0.08,1.17
+2026-11-05,E009-rn50-ft-noaug-s0-test288,E007-rn50-ft-noaug-s0,1.5,0.91,2.08
+2026-11-05,E009-rn50-ft-noaug-s0-test320,E007-rn50-ft-noaug-s0,2.4,1.72,3.09
+2026-11-05,E009-rn50-ft-flipcrop-s0-test256,E008-rn50-ft-flipcrop-s0,-0.09,-0.74,0.53
+2026-11-05,E009-rn50-ft-flipcrop-s0-test288,E008-rn50-ft-flipcrop-s0,0.23,-0.47,0.87
+2026-11-05,E009-rn50-ft-flipcrop-s0-test320,E008-rn50-ft-flipcrop-s0,1.29,0.53,1.99
+2026-11-05,E009-rn50-ft-flipcrop-s0-test256,E009-rn50-ft-noaug-s0-test256,2.21,1.46,3.01
+2026-11-05,E009-rn50-ft-flipcrop-s0-test288,E009-rn50-ft-noaug-s0-test288,1.67,0.93,2.42
+2026-11-05,E009-rn50-ft-flipcrop-s0-test320,E009-rn50-ft-noaug-s0-test320,1.82,1.0,2.59

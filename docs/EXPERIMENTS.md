@@ -34,6 +34,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E006-rn50-in1k-v2-rival10` | 1 | 91.5 | 87.4 | 8.5 | 5.3 | 4.3 | 85.2 | 78.9 | 79.2 | **6.3 [5.4, 7.3]** | 88.9 |
 | `E007-rn50-ft-noaug` | 3 | 99.0 ± 0.0 | 93.9 ± 1.2 | 53.5 ± 1.6 | 41.8 ± 2.3 | 41.4 ± 1.2 | 97.3 ± 0.2 | 93.2 ± 0.1 | 93.4 ± 0.7 | **4.2 ± 0.1** | 58.9 ± 1.7 |
 | `E008-rn50-ft-flipcrop` | 3 | 98.6 ± 0.1 | 92.4 ± 1.1 | 50.6 ± 2.9 | 41.3 ± 1.9 | 42.1 ± 1.3 | 96.8 ± 0.2 | 89.7 ± 0.3 | 90.7 ± 0.7 | **7.1 ± 0.3** | 55.4 ± 1.2 |
+| `E009-rn50-ft-noaug-s0-test256` | 1 | 98.8 | 95.1 | 51.4 | 44.6 | 43.1 | 97.4 | 92.5 | 93.8 | **4.9 [4.2, 5.5]** | 59.4 |
+| `E009-rn50-ft-noaug-s0-test288` | 1 | 98.8 | 95.0 | 52.7 | 44.9 | 42.8 | 97.1 | 91.4 | 92.5 | **5.7 [5.0, 6.4]** | 60.9 |
+| `E009-rn50-ft-noaug-s0-test320` | 1 | 98.6 | 95.2 | 52.9 | 44.4 | 43.5 | 96.8 | 90.2 | 91.4 | **6.6 [5.9, 7.4]** | 60.8 |
+| `E009-rn50-ft-flipcrop-s0-test256` | 1 | 98.8 | 92.9 | 49.0 | 43.5 | 44.0 | 97.4 | 90.3 | 91.3 | **7.1 [6.2, 7.8]** | 58.2 |
+| `E009-rn50-ft-flipcrop-s0-test288` | 1 | 99.0 | 93.7 | 50.6 | 44.2 | 45.1 | 97.6 | 90.2 | 90.9 | **7.4 [6.6, 8.2]** | 62.3 |
+| `E009-rn50-ft-flipcrop-s0-test320` | 1 | 99.0 | 94.6 | 51.3 | 44.4 | 46.5 | 97.8 | 89.4 | 90.4 | **8.5 [7.6, 9.3]** | 63.5 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -49,6 +55,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E008-rn50-ft-flipcrop-s0` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
 | `E008-rn50-ft-flipcrop-s1` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
 | `E008-rn50-ft-flipcrop-s2` | rival10 | 2026-10-30 | `E008-rn50-ft-flipcrop` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random crop + flip (D-017) |
+| `E009-rn50-ft-noaug-s0-test256` | rival10 | 2026-11-05 | `E009-rn50-ft-noaug-s0-test256` | 0 | Seed-0 model (none) tested on images enlarged to 256px (D-018) |
+| `E009-rn50-ft-noaug-s0-test288` | rival10 | 2026-11-05 | `E009-rn50-ft-noaug-s0-test288` | 0 | Seed-0 model (none) tested on images enlarged to 288px (D-018) |
+| `E009-rn50-ft-noaug-s0-test320` | rival10 | 2026-11-05 | `E009-rn50-ft-noaug-s0-test320` | 0 | Seed-0 model (none) tested on images enlarged to 320px (D-018) |
+| `E009-rn50-ft-flipcrop-s0-test256` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test256` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 256px (D-018) |
+| `E009-rn50-ft-flipcrop-s0-test288` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test288` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 288px (D-018) |
+| `E009-rn50-ft-flipcrop-s0-test320` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test320` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 320px (D-018) |
 <!-- RESULTS:END -->
 
 ---
@@ -234,11 +246,11 @@ Compared with what we expected:
 **Conclusion.**
 - Standard crop + flip augmentation increases the BG-Gap by about 3 points. This supports the project's idea that augmentation that moves the object and the background together does not reduce background reliance. Here it even increases it.
 - Our first explanation (crops with only background) is unlikely, because such crops are rare and background-only accuracy did not change.
-- **New explanation (not tested yet):** the crops zoom in, so in training the objects look bigger than in the test images. Small test objects then look "too small", the model recognises them less well (Only-FG small: 86.8 → 82.5), and the background decides more often. This is the known train/test size mismatch from Touvron et al. (2019, "FixRes").
+- **New explanation (tested in Iteration 5: it explains the weaker object recognition, but not the BG-Gap rise):** the crops zoom in, so in training the objects look bigger than in the test images. Small test objects then look "too small", the model recognises them less well (Only-FG small: 86.8 → 82.5), and the background decides more often. This is the known train/test size mismatch from Touvron et al. (2019, "FixRes").
 - E008 changed two things at once (crop and flip). The flip is very unlikely to cause this, but we have not tested it alone.
 
 
-### Iteration 5 — Is the E008 rise caused by object size? (E009, seed 0; planned)
+### Iteration 5 — Is the E008 rise caused by object size? (E009, seed 0)
 
 **Question.** Iteration 4 suggested that crop augmentation makes objects look bigger in training than in the test images (object share 52% vs 38%). If that mismatch causes the higher BG-Gap, enlarging the test images should bring E008's BG-Gap back down. No training is needed: we evaluate the same models with the test images enlarged (D-018).
 
@@ -257,4 +269,29 @@ Compared with what we expected:
 
 **Limits.** One seed per model. Changes between sizes are judged with the paired bootstrap (same model, same images). These enlarged results are only used to understand E008. The main results stay at 224.
 
-**Result.** Not run yet.
+**Result** (2026-11-05, seed 0; script: `src/eval/iteration5_analysis.py`).
+- The retrained E007 seed 0 gives exactly the same predictions as the original, image by image. So training on Kaggle is fully repeatable.
+
+| Test size (pixels) | 224 | 256 | 288 | 320 |
+|---|---|---|---|---|
+| E007 — Object only (Only-FG) | 95.1 | 95.1 | 95.0 | 95.2 |
+| E008 — Object only (Only-FG) | 91.2 | 92.9 | 93.7 | 94.6 |
+| E008 — Only-FG, small objects | 79.7 | 82.7 | 84.4 | 86.2 |
+| E007 — **BG-Gap** | 4.2 | 4.9 | 5.7 | 6.6 |
+| E008 — **BG-Gap** | 7.2 | 7.1 | 7.4 | 8.5 |
+| E008 − E007 (paired 95% CI) | +2.9 [+2.2, +3.8] | +2.2 [+1.5, +3.0] | +1.7 [+0.9, +2.4] | +1.8 [+1.0, +2.6] |
+
+Compared with what we expected:
+- ✓ E008's object-only accuracy goes up with larger images, as expected (91.2 → 94.6; small objects 79.7 → 86.2). E007's does not change. So the size mismatch is real: E008 recognises objects better when they look bigger, as in its training.
+- ✗ **Main prediction wrong:** E008's BG-Gap does not go down. It stays at 7.1–7.4 up to 288 and rises at 320. Change from 224: −0.1 [−0.7, +0.5] at 256, +0.2 [−0.5, +0.9] at 288.
+- ✗ E007's BG-Gap goes **up** with larger images (4.2 → 6.6), mostly because Mixed-Rand drops (93.3 → 90.2). We did not expect this and cannot explain it yet.
+- The difference between the two models shrinks a little (2.9 → 1.7–2.2), but partly because E007 rises, not because E008 falls. It stays clearly above 0 at every size.
+
+**Conclusion.**
+- The size explanation is **rejected** for the BG-Gap. Size explains why E008 recognises objects a little worse, but not why backgrounds mislead it more.
+- Key observation: at 320 pixels, E008 recognises objects alone about as well as E007 at 224 (Only-FG 94.6 vs 95.1), yet its BG-Gap is twice as large (8.5 vs 4.2). So E008's extra background reliance does **not** come from weaker object recognition. When object and background disagree, E008 gives more weight to the background.
+- Remaining explanations, not tested yet:
+  - **Partial objects:** about 12% of the crops keep less than a quarter of the object. In those crops the background is the best clue, so the model may learn to trust it more.
+  - **No memorisation:** E007 reached 100% training accuracy, and its BG-Gap fell from about 5–6 to 4.2 while it did. E008 never reaches 100% (98%), and its BG-Gap stays at the early level.
+  - **The flip:** very unlikely, but untested.
+- A clean next test: train with the flip only, and with milder crops, to see whether the BG-Gap grows with the strength of cropping.
