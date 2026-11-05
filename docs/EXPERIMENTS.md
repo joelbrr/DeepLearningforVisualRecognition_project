@@ -295,3 +295,33 @@ Compared with what we expected:
   - **No memorisation:** E007 reached 100% training accuracy, and its BG-Gap fell from about 5–6 to 4.2 while it did. E008 never reaches 100% (98%), and its BG-Gap stays at the early level.
   - **The flip:** very unlikely, but untested.
 - A clean next test: train with the flip only, and with milder crops, to see whether the BG-Gap grows with the strength of cropping.
+
+### Iteration 6 — Which part of the augmentation raises the BG-Gap? (E010, E011, 3 seeds each; planned)
+
+**Question.** E008 (flip + crops of 8–100% of the image) raised the BG-Gap from 4.2 to 7.1, and Iteration 5 showed that object size is not the reason. We split the augmentation into its parts, changing one thing at a time:
+- **E010 = flip only.** Compared with E007 (no augmentation), it tests the flip.
+- **E011 = flip + milder crops (25–100% of the area).** Compared with E008, it tests the strength of the crop.
+
+Both run in one Kaggle session, but they are separate experiments.
+
+**What the milder crop changes** (simulated on 1,000 training images, 10 crops each):
+
+| Crop | Object share of the crop | Crops keeping < 25% of the object |
+|---|---|---|
+| 8–100% (E008) | 52% | 11.9% |
+| 25–100% (E011) | 51% | 1.6% |
+
+The zoom stays almost the same; what changes is how often the object is mostly cut away. So E011 tests the "partial objects" explanation from Iteration 5.
+
+**Expected** (written before running, 2026-11-05):
+- **E010 (flip only):** the BG-Gap stays within ±0.5 of E007's 4.2. Training accuracy reaches about 100%, as in E007.
+- **E011 (milder crops):**
+  - If partial objects cause the rise, the BG-Gap falls back close to E007: **5.0 or less**.
+  - If it stays near E008's 7.1 (6.5 or more), partial objects are not the cause either.
+  - A value in between means that they explain part of the rise.
+- E011 will probably also reach a higher training accuracy than E008 (98%). So a lower BG-Gap would fit both "partial objects" and "no memorisation". We report the final training accuracy to discuss this, but this experiment cannot separate the two.
+- Accuracy on original images: about 99% for both.
+
+**Controls.** Everything else as E007/E008: same model, settings, 15 epochs, seeds 0–2, same test images (224 pixels). Seed 0 is tested after every epoch for the learning curve.
+
+**Result.** Not run yet.

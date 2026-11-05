@@ -40,8 +40,13 @@ def make_transform(aug):
     normalise = [transforms.ToTensor(), transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)]
     if aug == 'none':
         return transforms.Compose(normalise)
-    if aug == 'flip_crop':  # standard ImageNet augmentation (I1)
+    if aug == 'flip':  # flip only (Iteration 6)
+        return transforms.Compose([transforms.RandomHorizontalFlip()] + normalise)
+    if aug == 'flip_crop':  # standard ImageNet augmentation (I1): crops of 8-100% of the area
         return transforms.Compose([transforms.RandomResizedCrop(224), transforms.RandomHorizontalFlip()] + normalise)
+    if aug == 'flip_crop25':  # milder crops: 25-100% of the area (Iteration 6)
+        return transforms.Compose([transforms.RandomResizedCrop(224, scale=(0.25, 1.0)),
+                                   transforms.RandomHorizontalFlip()] + normalise)
     raise ValueError(f'unknown augmentation: {aug}')
 
 
