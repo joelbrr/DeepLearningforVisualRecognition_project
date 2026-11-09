@@ -40,6 +40,8 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E009-rn50-ft-flipcrop-s0-test256` | 1 | 98.8 | 92.9 | 49.0 | 43.5 | 44.0 | 97.4 | 90.3 | 91.3 | **7.1 [6.2, 7.8]** | 58.2 |
 | `E009-rn50-ft-flipcrop-s0-test288` | 1 | 99.0 | 93.7 | 50.6 | 44.2 | 45.1 | 97.6 | 90.2 | 90.9 | **7.4 [6.6, 8.2]** | 62.3 |
 | `E009-rn50-ft-flipcrop-s0-test320` | 1 | 99.0 | 94.6 | 51.3 | 44.4 | 46.5 | 97.8 | 89.4 | 90.4 | **8.5 [7.6, 9.3]** | 63.5 |
+| `E010-rn50-ft-flip` | 3 | 99.1 ± 0.1 | 94.0 ± 0.9 | 51.6 ± 3.7 | 39.3 ± 1.3 | 41.1 ± 1.8 | 97.4 ± 0.3 | 92.6 ± 0.9 | 93.3 ± 0.6 | **4.8 ± 0.6** | 56.6 ± 4.9 |
+| `E011-rn50-ft-flipcrop25` | 3 | 98.8 ± 0.1 | 92.3 ± 0.8 | 50.8 ± 2.0 | 39.5 ± 0.2 | 40.2 ± 0.9 | 96.8 ± 0.4 | 91.0 ± 0.8 | 91.7 ± 0.7 | **5.9 ± 0.6** | 55.2 ± 1.8 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -61,6 +63,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E009-rn50-ft-flipcrop-s0-test256` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test256` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 256px (D-018) |
 | `E009-rn50-ft-flipcrop-s0-test288` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test288` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 288px (D-018) |
 | `E009-rn50-ft-flipcrop-s0-test320` | rival10 | 2026-11-05 | `E009-rn50-ft-flipcrop-s0-test320` | 0 | Seed-0 model (flip_crop) tested on images enlarged to 320px (D-018) |
+| `E010-rn50-ft-flip-s0` | rival10 | 2026-11-05 | `E010-rn50-ft-flip` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, flip only (Iteration 6) |
+| `E010-rn50-ft-flip-s1` | rival10 | 2026-11-05 | `E010-rn50-ft-flip` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, flip only (Iteration 6) |
+| `E010-rn50-ft-flip-s2` | rival10 | 2026-11-05 | `E010-rn50-ft-flip` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, flip only (Iteration 6) |
+| `E011-rn50-ft-flipcrop25-s0` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
+| `E011-rn50-ft-flipcrop25-s1` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
+| `E011-rn50-ft-flipcrop25-s2` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
 <!-- RESULTS:END -->
 
 ---
@@ -296,7 +304,7 @@ Compared with what we expected:
   - **The flip:** very unlikely, but untested.
 - A clean next test: train with the flip only, and with milder crops, to see whether the BG-Gap grows with the strength of cropping.
 
-### Iteration 6 — Which part of the augmentation raises the BG-Gap? (E010, E011, 3 seeds each; planned)
+### Iteration 6 — Which part of the augmentation raises the BG-Gap? (E010, E011, 3 seeds each)
 
 **Question.** E008 (flip + crops of 8–100% of the image) raised the BG-Gap from 4.2 to 7.1, and Iteration 5 showed that object size is not the reason. We split the augmentation into its parts, changing one thing at a time:
 - **E010 = flip only.** Compared with E007 (no augmentation), it tests the flip.
@@ -324,4 +332,49 @@ The zoom stays almost the same; what changes is how often the object is mostly c
 
 **Controls.** Everything else as E007/E008: same model, settings, 15 epochs, seeds 0–2, same test images (224 pixels). Seed 0 is tested after every epoch for the learning curve.
 
-**Result.** Not run yet.
+**Result** (2026-11-09, 3 seeds, mean ± std; script: `src/eval/iteration6_analysis.py`).
+
+| | No augmentation (E007) | Flip only (E010) | Flip + crop 25–100% (E011) | Flip + crop 8–100% (E008) |
+|---|---|---|---|---|
+| Original images | 99.0 | 99.1 | 98.8 | 98.6 |
+| Object only (Only-FG) | 93.9 | 94.0 | 92.3 | 92.4 |
+| Background only (Only-BG-T) | 41.4 | 41.1 | 40.2 | 42.1 |
+| Mixed-Same | 97.3 | 97.4 | 96.9 | 96.8 |
+| Mixed-Rand | 93.2 | 92.7 | 91.0 | 89.7 |
+| **BG-Gap** | **4.2 ± 0.13** | **4.8 ± 0.65** | **5.9 ± 0.58** | **7.1 ± 0.34** |
+| BG-Gap of each seed | 4.2, 4.0, 4.3 | 4.2, 5.4, 4.7 | 6.3, 5.2, 6.1 | 7.2, 7.4, 6.7 |
+| Training accuracy at the end | 100% | 100% | 99.7% | 98.0% |
+
+Paired BG-Gap differences, one per seed (95% CI of each in `results/comparisons.csv`):
+- Flip − none: −0.1, +1.4, +0.5. Only the second interval excludes 0.
+- Crop 25 − none: +2.1, +1.2, +1.8. All intervals exclude 0.
+- Crop 25 − crop 8: −0.9, −2.2, −0.6. The third interval just includes 0.
+- Crop 25 − flip: +2.2, −0.2, +1.3. The seeds do not agree.
+- Crop 8 − flip: +3.0, +1.9, +2.0. All intervals exclude 0.
+
+Compared with what we expected:
+- ~ **Flip only:** the mean (4.8) is just outside the expected range (4.2 ± 0.5). The difference from E007 is about the size of the variation between seeds, so we cannot say the flip has an effect (D-008). Most of seed 1's rise comes from one class: ship (18.3, against 7.9 without augmentation).
+- ✓ **Milder crops:** the BG-Gap (5.9) falls between our two limits (5.0 and 6.5), which is the "explains part of the rise" outcome. Such crops fell by 87% (11.9% → 1.6%), but the rise over flip only fell by about half (2.3 → 1.1 points).
+- ✓ Training accuracy is higher with milder crops (99.7% vs 98.0%).
+- ✓ Accuracy on original images is about 99%.
+
+**Looking closer** (analyses chosen after seeing the result):
+- **The stronger the augmentation, the higher the BG-Gap:** 4.2 → 4.8 → 5.9 → 7.1. Only the end points of this trend are firm. None vs crop 25, none vs crop 8, flip vs crop 8 and crop 25 vs crop 8 do not overlap between seeds. None vs flip and flip vs crop 25 do.
+- **Object recognition and the BG-Gap change separately.** Both crops lower Only-FG by the same amount (92.3 and 92.4; small objects 82.5 in both), but their BG-Gap differs (5.9 vs 7.1). This agrees with Iteration 5.
+- **No setup reads backgrounds better on their own.** Only-BG-T stays at 40–42%. The whole change is in Mixed-Rand, when object and background disagree.
+- **Mixed-Rand mistakes** (background from another class), naming the background's class: 2.8% (none), 3.2% (flip), 4.0% (crop 25), 4.4% (crop 8). Other mistakes: 4.5%, 4.7%, 5.7%, 6.7%.
+- **Small objects carry the effect** (BG-Gap on small objects): 10.1, 10.6, 13.1, 15.6. Large objects stay below 1 in all four.
+- **Per class** (BG-Gap: none / flip / crop 25 / crop 8):
+
+  | deer | ship | frog | plane | bird | equine | cat | truck | dog | car |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 10.2 / 9.6 / 12.5 / 16.4 | 5.9 / 12.3 / 9.9 / 12.6 | 5.0 / 5.5 / 7.6 / 11.0 | 5.9 / 6.9 / 8.2 / 8.9 | 4.8 / 3.2 / 6.3 / 6.5 | 2.9 / 2.3 / 3.6 / 4.8 | 2.6 / 2.8 / 4.3 / 4.4 | 2.5 / 2.8 / 3.9 / 4.1 | 2.1 / 1.8 / 2.4 / 1.9 | −0.1 / 0.5 / −0.1 / 0.0 |
+
+- **During training** (seed 0): every setup starts high (5–9). Without crops it falls to about 4 once training accuracy reaches 100%. With crops it stays higher (about 6 and 7).
+
+**Conclusion.**
+- It is the **crop** that raises the BG-Gap, and more with stronger crops. The flip alone has no clear effect.
+- Generic augmentation does not reduce background reliance in any of the three setups, as the project's idea says.
+- Removing the extreme crops takes away about half of the crop's effect. Partial objects are one possible reason. The rest is not explained.
+- "Not fully fitting the training data" also fits: the training loss follows the same order as the BG-Gap. This experiment cannot separate the two explanations, as we said before running it.
+- **Correction to Iteration 3:** we said a change of 0.5 would be detectable, because E007's seeds agree so closely (± 0.13). With augmentation, seeds vary by 0.3–0.65. In practice, a difference needs to be about 1 point or more.
