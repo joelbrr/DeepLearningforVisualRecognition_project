@@ -25,7 +25,8 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
-from src.data.rival10 import CLASSES, RAW_ROOT, VARIANTS_ROOT
+from src.data.build_rival10_variants import largest_strip, tiled_background
+from src.data.rival10 import CLASSES, RAW_ROOT, VARIANTS_ROOT, load_mask
 from src.data.variants import IMAGENET_MEAN, IMAGENET_STD, NATIVE_SIZE
 from src.eval import log
 from src.eval.evaluate import evaluate_variants, git_commit, save_run
@@ -63,6 +64,28 @@ class RIVAL10Images(Dataset):
 
     def __getitem__(self, i):
         return self.transform(Image.open(self.paths[i]).convert('RGB')), self.labels[i]
+
+
+class RandomBackgroundImages(RIVAL10Images):
+    """Background randomisation (D-019): every object is pasted on the background of a
+    random training image, drawn anew each time. Backgrounds are built as in the test
+    variants (tiled strip, only from images whose strip is at least 5% of the image side)."""
+
+    def __init__(self, rows, root, transform):
+        super().__init__(rows, root, transform)
+        self.masks = [Path(root) / 'train' / 'entire_object_masks' / p.name for p in self.paths]
+        self.pool = [i for i, m in enumerate(self.masks) if largest_strip(load_mask(m))[2] >= 0.05]
+
+    def load(self, i):
+        return np.array(Image.open(self.paths[i]).convert('RGB')), load_mask(self.masks[i])
+
+    def __getitem__(self, i):
+        img, mask = self.load(i)
+        j = i
+        while j == i:
+            j = self.pool[torch.randint(len(self.pool), (1,)).item()]
+        background = tiled_background(*self.load(j))
+        return self.transform(Image.fromarray(np.where(mask[..., None], img, background))), self.labels[i]
 
 
 def seed_everything(seed):
@@ -103,6 +126,8 @@ def main():
     ap.add_argument('--phase', default='0')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--aug', default='none')
+    ap.add_argument('--background', choices=['original', 'random'], default='original',
+                    help="'random' pastes every training object on a random background (D-019)")
     ap.add_argument('--arch', default='resnet50')
     ap.add_argument('--weights', default='IMAGENET1K_V1')
     ap.add_argument('--epochs', type=int, default=15)
@@ -129,7 +154,8 @@ def main():
         train_rows = train_rows.sample(frac=args.subset, random_state=args.seed)
     val_rows = split[split['split'] == 'val']
     g = torch.Generator().manual_seed(args.seed)
-    train_loader = DataLoader(RIVAL10Images(train_rows, args.raw_root, make_transform(args.aug)),
+    train_images = RandomBackgroundImages if args.background == 'random' else RIVAL10Images
+    train_loader = DataLoader(train_images(train_rows, args.raw_root, make_transform(args.aug)),
                               batch_size=args.batch_size, shuffle=True, generator=g,
                               num_workers=args.workers, pin_memory=device == 'cuda', drop_last=True)
     val_loader = DataLoader(RIVAL10Images(val_rows, args.raw_root, make_transform('none')),
@@ -168,7 +194,7 @@ def main():
         'condition': args.condition or args.run_id, 'description': args.description,
         'arch': args.arch, 'init_weights': args.weights, 'head': f'{len(CLASSES)}-way',
         'train_data': f'RIVAL10 train split ({len(train_rows)} images)', 'train_aug': args.aug,
-        'intervention': '', 'seed': args.seed, 'epochs': args.epochs,
+        'intervention': 'random_background' if args.background == 'random' else '', 'seed': args.seed, 'epochs': args.epochs,
         'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'test_size': NATIVE_SIZE, 'git_commit': git_commit(),
     }
     if args.subset < 1 or args.test_subsample > 1:

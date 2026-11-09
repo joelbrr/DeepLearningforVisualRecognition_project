@@ -108,6 +108,16 @@ This file lists the choices made in the project and the reason for each one. Res
 
 **Why:** changing test images is fine when it is the same fixed rule for every model and is reported openly (as in Touvron et al., 2019). It is not fine when it is chosen after seeing which version gives the best score, because that is like tuning on the test set (D-004).
 
+### D-019 — Random backgrounds during training
+**Decision:**
+- Every training image (100%) has its object cut out with its mask and pasted on the background of another random training image. A new background is drawn each time. The label stays the object's.
+- Backgrounds come only from the 18,981 training images, and are built as in the test variants: a strip next to the object, repeated to fill the image. Only images with a strip of at least 5% can give a background (16,978 images, 89%).
+- No other augmentation (no crop, no flip), so the only change from E007 is the background.
+- Validation and test images are not changed (D-017). The model never receives a mask when it predicts.
+
+**Why:** if the background is random, it no longer helps to guess the class, so only the object is useful. We use 100% because it is the clearest test and what the original IN-9 paper did. The other option was 50% of the images, which we will try only if accuracy on original photos drops.
+**Limit:** the test Mixed images are made in the same way, and pasted objects keep a thin border of their old background (F-10). The model could improve just by getting used to pasted images. We check this with test images that have nothing pasted on them (Iteration 7).
+
 ---
 
 ## Facts we checked

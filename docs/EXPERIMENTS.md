@@ -378,3 +378,26 @@ Compared with what we expected:
 - Removing the extreme crops takes away about half of the crop's effect. Partial objects are one possible reason. The rest is not explained.
 - "Not fully fitting the training data" also fits: the training loss follows the same order as the BG-Gap. This experiment cannot separate the two explanations, as we said before running it.
 - **Correction to Iteration 3:** we said a change of 0.5 would be detectable, because E007's seeds agree so closely (± 0.13). With augmentation, seeds vary by 0.3–0.65. In practice, a difference needs to be about 1 point or more.
+
+### Iteration 7 — Do random backgrounds during training reduce background reliance? (E012, 3 seeds; planned)
+
+**Question.** This is the project's main test. Generic augmentation did not reduce the BG-Gap (Iterations 4 and 6). Now the background changes and the object does not (D-019). If the background stops giving clues during training, does the model stop relying on it? We compare with the baseline, E007. The only change is the random backgrounds.
+
+**Expected** (written before running, 2026-11-09; E007 values in brackets):
+- **Main prediction:** the BG-Gap falls to **2.0 or less** (4.2). Mixed-Rand rises to 95% or more (93.2).
+- Background-only accuracy falls, because backgrounds teach nothing about the class:
+  - Only-BG-T (tiled background): 25% or less (41.4). Chance is 10%.
+  - Only-BG-B (natural background with the object's box blacked out): 30% or less (41.8).
+- On Mixed-Next, the share of mistakes naming the background's class falls to 30% or less (59%).
+- Original images: 97% or more (99.0). Validation, which uses natural photos: 97% or more (99.0).
+- Object only (Only-FG): within 2 points of the baseline (93.9). The model has never seen black backgrounds, so it may not improve.
+- Per class: the largest falls are in classes with a typical background: deer, ship and frog.
+
+**How we will read the result.**
+- BG-Gap falls **and** Only-BG-B falls: the model really learned to ignore the background.
+- BG-Gap falls but Only-BG-B stays near 40%: the model may only have got used to pasted images. Only-BG-B has nothing pasted on it, so it is the key check.
+- Original images fall below 97%: the cost is too high, and we try 50% of the images.
+
+**Controls.** Everything else as E007: same model, settings, 15 epochs, seeds 0–2, same test images (224 pixels). Seed 0 is tested after every epoch for the learning curve.
+
+**Result.** Not run yet.
