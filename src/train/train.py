@@ -29,7 +29,7 @@ from src.data.build_rival10_variants import largest_strip, tiled_background
 from src.data.rival10 import CLASSES, RAW_ROOT, VARIANTS_ROOT, load_mask
 from src.data.variants import IMAGENET_MEAN, IMAGENET_STD, NATIVE_SIZE
 from src.eval import log
-from src.eval.evaluate import evaluate_variants, git_commit, save_run
+from src.eval.evaluate import evaluate_variants, git_commit, save_run, test_erode
 from src.eval.metrics import summarize
 from src.models.build import build_model
 
@@ -195,7 +195,8 @@ def main():
         'arch': args.arch, 'init_weights': args.weights, 'head': f'{len(CLASSES)}-way',
         'train_data': f'RIVAL10 train split ({len(train_rows)} images)', 'train_aug': args.aug,
         'intervention': 'random_background' if args.background == 'random' else '', 'seed': args.seed, 'epochs': args.epochs,
-        'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'test_size': NATIVE_SIZE, 'git_commit': git_commit(),
+        'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'test_size': NATIVE_SIZE,
+        'test_erode': test_erode('rival10', args.variants_root), 'git_commit': git_commit(),
     }
     if args.subset < 1 or args.test_subsample > 1:
         print('debug run (subset or subsampled test): saved, not recorded')

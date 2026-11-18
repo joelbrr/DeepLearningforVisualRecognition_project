@@ -14,7 +14,11 @@ from src.eval import log
 
 def main(run_ids):
     for run_id in run_ids:
-        m = json.loads((log.ROOT / 'results' / 'runs' / run_id / 'metrics.json').read_text())
+        run = log.ROOT / 'results' / 'runs' / run_id
+        m = json.loads((run / 'metrics.json').read_text())
+        if (run / 'gradcam.json').exists():  # written by src.eval.gradcam (D-020)
+            gradcam = json.loads((run / 'gradcam.json').read_text())['summary']
+            m['summary']['mask_energy'] = gradcam['original']['mask_energy']
         log.record_run(m['meta'], m['summary'], pd.DataFrame(m['per_class']))
         print(f'recorded {run_id}')
 

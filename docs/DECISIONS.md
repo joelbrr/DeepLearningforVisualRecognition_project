@@ -118,6 +118,18 @@ This file lists the choices made in the project and the reason for each one. Res
 **Why:** if the background is random, it no longer helps to guess the class, so only the object is useful. We use 100% because it is the clearest test and what the original IN-9 paper did. The other option was 50% of the images, which we will try only if accuracy on original photos drops.
 **Limit:** the test Mixed images are made in the same way, and pasted objects keep a thin border of their old background (F-10). The model could improve just by getting used to pasted images. We check this with test images that have nothing pasted on them (Iteration 7).
 
+### D-020 — Where the model looks: Grad-CAM and mask energy
+**Decision:**
+- We use **Grad-CAM** (Selvaraju et al., 2017) at the last block of the ResNet (a 7 × 7 map), for the **correct class**. We chose it over plain saliency maps, which are much noisier.
+- From each map we compute the **mask energy**: the share of the map that falls on the object, using the test image's mask. The masks are only used to measure; the models never see them.
+- We compare it with the object's area. A map that ignores the object would give about its area.
+- **Tool check:** we repeat it with a network with random weights. Its maps should not prefer the object (Adebayo et al., 2018).
+- **Border check:** we also test with Mixed images whose object masks are shrunk by 4 pixels. This removes the thin border of original background around pasted objects (F-10). Same object/background pairs; only Mixed images; used only as a check (D-018).
+- Models: E007, E008, E010, E011 and E012, with 3 seeds each. E007's weights were not kept, so it is retrained with the same code and seeds (Iteration 5 showed this gives the same model).
+
+**Why:** the BG-Gap measures behaviour. Grad-CAM shows where in the image the decision comes from, which gives a second, independent view. Using the mask turns the pictures into a number we can compare across models.
+**Limit:** a 7 × 7 map is coarse (cells of 32 pixels), so it cannot follow the outline of small objects. We therefore compare models with each other and by object size, not against a perfect score.
+
 ---
 
 ## Facts we checked

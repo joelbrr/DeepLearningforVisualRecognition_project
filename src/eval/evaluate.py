@@ -24,6 +24,7 @@ import os
 import subprocess
 import time
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import torch
@@ -44,6 +45,12 @@ DATASETS = {
     'rival10': dict(classes=rival10.CLASSES, root=rival10.VARIANTS_ROOT, reader=VariantDataset,
                     in1k_map=rival10.load_in_to_rival10, bg_label=rival10.label_of),
 }
+
+
+def test_erode(dataset, data_root=None):
+    """Pixels the pasted object masks were shrunk by when the variants were built (D-020)."""
+    build = Path(data_root or DATASETS[dataset]['root']) / 'build.json'
+    return json.loads(build.read_text()).get('erode', 0) if build.exists() else 0
 
 
 def git_commit():
@@ -178,7 +185,8 @@ def main():
         'head': f'in1k->{args.dataset} map' if args.num_classes == 1000 else f'{args.num_classes}-way',
         'train_data': args.train_data, 'train_aug': args.train_aug,
         'intervention': args.intervention, 'seed': args.seed, 'epochs': args.epochs,
-        'checkpoint': args.checkpoint, 'test_size': args.test_size or NATIVE_SIZE, 'git_commit': git_commit(),
+        'checkpoint': args.checkpoint, 'test_size': args.test_size or NATIVE_SIZE,
+        'test_erode': test_erode(args.dataset, args.data_root), 'git_commit': git_commit(),
     }
     save_run(meta, preds, record=True)
 

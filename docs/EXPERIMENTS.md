@@ -444,3 +444,27 @@ Compared with what we expected:
 - **Limits:**
   - The intervention needs object masks at training time.
   - Pasted objects keep a thin border of their original background (F-10). The BG-Gap cannot show whether the model uses that border. Testing with slightly shrunk masks would check it.
+
+### Iteration 8 — Where do the models look? (Grad-CAM, E013 border check; 3 seeds; planned)
+
+**Question.** Do the heat maps agree with the BG-Gap? We expect models that rely more on the background to put less of their Grad-CAM map on the object (D-020). We also check whether E012 used the thin border of original background that stays around pasted objects.
+
+**Setup.**
+- Grad-CAM for the correct class, on the original test images and on Mixed-Rand, for E007, E010, E011, E008 and E012 (3 seeds each).
+- Mask energy = share of the map on the object; compared with the object's area.
+- Tool check: the same with a ResNet-50 with random weights. A first small test (106 images) gave 33% energy for 36% area, before any trained model was looked at.
+- Border check (E013): Mixed images rebuilt with masks shrunk by 4 pixels, with the same object/background pairs.
+
+**Expected** (written before running, 2026-11-18):
+- Every trained model puts clearly more of its map on the object than the object's area (at least 10 points more for E007 on original images).
+- **Main prediction:** E012 puts more of its map on the object than E007, by at least 3 points on original images, in all 3 seeds.
+- The order follows the BG-Gap the other way round: E012 > E007 ≈ E010 > E011 > E008. E008 is at least 2 points below E007.
+- On Mixed-Rand the same order appears, with a larger difference between E012 and E007 than on original images.
+- The differences are largest for small objects.
+- Tool check: the random network's energy stays within 5 points of the object's area, and its maps do not look like those of the trained models.
+- **Border check:**
+  - Shrinking the masks also removes a little of the object, so all models lose some accuracy on Mixed images. For E007 we expect a loss of 2 points or less, and about the same BG-Gap (within 1 point).
+  - If E012 did not use the border, its loss is at most 1 point larger than E007's and its BG-Gap stays at 1 or less.
+  - If E012 loses at least 2 points more than E007, it was partly using the border.
+
+**Result.** Not run yet.

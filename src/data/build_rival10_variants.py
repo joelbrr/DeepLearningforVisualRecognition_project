@@ -18,13 +18,18 @@ same evaluation code reads it:
     <out>/<variant>/val/<NN>_<class>/<id>.JPEG  or  .../fg_<id>_bg_<id>.JPEG
 Also writes <out>/manifest.csv and results/rival10_<split>_variants_manifest.csv
 (IDs and choices only, no images: the RIVAL10 licence forbids redistribution).
+
+--erode N (diagnostic, D-020) shrinks the pasted object's mask by N pixels, which
+removes the thin border of original background around it. It writes only the Mixed
+variants, with the same object/background pairs, and leaves the repository manifest alone.
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from src.data.rival10 import CLASSES, NUM_CLASSES, RAW_ROOT, VARIANTS_ROOT, list_images, load_mask
 
@@ -58,6 +63,11 @@ def tiled_background(img, mask):
     return np.tile(strip, (-(-h // px), 1, 1))[:h]
 
 
+def erode(mask, px):
+    """Shrink a boolean mask by `px` pixels in every direction."""
+    return np.array(Image.fromarray(mask.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(2 * px + 1))) > 127
+
+
 def save(arr, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(arr.astype(np.uint8)).save(path, quality=95)
@@ -70,6 +80,7 @@ def main():
     ap.add_argument('--out', default=str(VARIANTS_ROOT))
     ap.add_argument('--strip-min', type=float, default=0.05)
     ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--erode', type=int, default=0, help='shrink pasted object masks by this many pixels (Mixed only)')
     args = ap.parse_args()
     out = Path(args.out)
     rng = np.random.default_rng(args.seed)
@@ -117,14 +128,15 @@ def main():
         simple = {'original': img, 'only_fg': img * m3, 'no_fg': img * ~m3, 'only_bg_b': box}
         if bg_t is not None:
             simple['only_bg_t'] = bg_t
-        for v, arr in simple.items():
+        for v, arr in ({} if args.erode else simple).items():
             save(arr, out / v / 'val' / d / f'{r.image_id}.JPEG')
             rows.append({'variant': v, 'label': r.label, 'fg_id': r.image_id, 'bg_id': r.image_id,
                          'bg_label': r.label, 'imagenet_split': r.imagenet_split})
+        paste = erode(mask, args.erode)[..., None] if args.erode else m3
         for v, j in choices[i].items():
             bg = load(j)[2]
             bid = imgs.loc[j, 'image_id']
-            save(np.where(m3, img, bg), out / v / 'val' / d / f'fg_{r.image_id}_bg_{bid}.JPEG')
+            save(np.where(paste, img, bg), out / v / 'val' / d / f'fg_{r.image_id}_bg_{bid}.JPEG')
             rows.append({'variant': v, 'label': r.label, 'fg_id': r.image_id, 'bg_id': bid,
                          'bg_label': int(imgs.loc[j, 'label']), 'imagenet_split': r.imagenet_split})
         if len(cache) > 2000:
@@ -134,7 +146,9 @@ def main():
 
     manifest = pd.DataFrame(rows)
     manifest.to_csv(out / 'manifest.csv', index=False)
-    manifest.to_csv(REPO / 'results' / f'rival10_{args.split}_variants_manifest.csv', index=False)
+    if not args.erode:
+        manifest.to_csv(REPO / 'results' / f'rival10_{args.split}_variants_manifest.csv', index=False)
+    (out / 'build.json').write_text(json.dumps({'split': args.split, 'seed': args.seed, 'erode': args.erode}))
     imgs.drop(columns=['image_path', 'mask_path']).to_csv(out / 'images.csv', index=False)
     print(manifest.groupby('variant').size().to_string())
 
