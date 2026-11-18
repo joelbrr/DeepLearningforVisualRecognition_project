@@ -42,6 +42,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E009-rn50-ft-flipcrop-s0-test320` | 1 | 99.0 | 94.6 | 51.3 | 44.4 | 46.5 | 97.8 | 89.4 | 90.4 | **8.5 [7.6, 9.3]** | 63.5 |
 | `E010-rn50-ft-flip` | 3 | 99.1 ± 0.1 | 94.0 ± 0.9 | 51.6 ± 3.7 | 39.3 ± 1.3 | 41.1 ± 1.8 | 97.4 ± 0.3 | 92.6 ± 0.9 | 93.3 ± 0.6 | **4.8 ± 0.6** | 56.6 ± 4.9 |
 | `E011-rn50-ft-flipcrop25` | 3 | 98.8 ± 0.1 | 92.3 ± 0.8 | 50.8 ± 2.0 | 39.5 ± 0.2 | 40.2 ± 0.9 | 96.8 ± 0.4 | 91.0 ± 0.8 | 91.7 ± 0.7 | **5.9 ± 0.6** | 55.2 ± 1.8 |
+| `E012-rn50-ft-bgrand` | 3 | 97.5 ± 0.2 | 98.4 ± 0.1 | 33.3 ± 0.4 | 12.4 ± 0.3 | 15.0 ± 1.5 | 98.4 ± 0.0 | 98.3 ± 0.2 | 98.3 ± 0.0 | **0.1 ± 0.1** | 37.1 ± 3.7 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -69,6 +70,9 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E011-rn50-ft-flipcrop25-s0` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
 | `E011-rn50-ft-flipcrop25-s1` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
 | `E011-rn50-ft-flipcrop25-s2` | rival10 | 2026-11-05 | `E011-rn50-ft-flipcrop25` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, flip + crops of 25-100% of the area (Iteration 6) |
+| `E012-rn50-ft-bgrand-s0` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
+| `E012-rn50-ft-bgrand-s1` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
+| `E012-rn50-ft-bgrand-s2` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
 <!-- RESULTS:END -->
 
 ---
@@ -379,7 +383,7 @@ Compared with what we expected:
 - "Not fully fitting the training data" also fits: the training loss follows the same order as the BG-Gap. This experiment cannot separate the two explanations, as we said before running it.
 - **Correction to Iteration 3:** we said a change of 0.5 would be detectable, because E007's seeds agree so closely (± 0.13). With augmentation, seeds vary by 0.3–0.65. In practice, a difference needs to be about 1 point or more.
 
-### Iteration 7 — Do random backgrounds during training reduce background reliance? (E012, 3 seeds; planned)
+### Iteration 7 — Do random backgrounds during training reduce background reliance? (E012, 3 seeds)
 
 **Question.** This is the project's main test. Generic augmentation did not reduce the BG-Gap (Iterations 4 and 6). Now the background changes and the object does not (D-019). If the background stops giving clues during training, does the model stop relying on it? We compare with the baseline, E007. The only change is the random backgrounds.
 
@@ -400,4 +404,43 @@ Compared with what we expected:
 
 **Controls.** Everything else as E007: same model, settings, 15 epochs, seeds 0–2, same test images (224 pixels). Seed 0 is tested after every epoch for the learning curve.
 
-**Result.** Not run yet.
+**Result** (2026-11-18, 3 seeds, mean ± std; script: `src/eval/iteration7_analysis.py`).
+
+| | Baseline (E007) | Random backgrounds (E012) | Difference |
+|---|---|---|---|
+| Original images | 99.0 ± 0.05 | 97.5 ± 0.16 | −1.5 |
+| Object only (Only-FG) | 93.9 ± 1.2 | 98.4 ± 0.06 | +4.5 |
+| No-FG (object blacked out) | 53.5 ± 1.6 | 33.3 ± 0.4 | −20.2 |
+| Only-BG-B (box blacked out) | 41.8 ± 2.3 | 12.4 ± 0.3 | −29.4 |
+| Only-BG-T (tiled background) | 41.4 ± 1.2 | 15.0 ± 1.5 | −26.4 |
+| Mixed-Same | 97.3 ± 0.2 | 98.4 ± 0.04 | +1.1 |
+| Mixed-Rand | 93.2 ± 0.1 | 98.3 ± 0.2 | +5.2 |
+| **BG-Gap** | **4.2 ± 0.13** | **0.1 ± 0.13** | **−4.1** |
+| Validation (natural photos) | 99.0 | 97.6 | −1.4 |
+
+- BG-Gap per seed: 0.0, 0.3, 0.1. Paired difference E012 − E007: −4.2 [−4.9, −3.6], −3.8 [−4.5, −3.1], −4.2 [−4.9, −3.5].
+
+Compared with what we expected:
+- ✓ **Main prediction:** the BG-Gap falls to 0.1 (expected 2.0 or less). Mixed-Rand rises to 98.3%.
+- ✓ **Key check:** Only-BG-B, which has nothing pasted on it, falls to 12.4% (expected 30% or less). Only-BG-T falls to 15.0%. Chance is 10%.
+- ✗ Mixed-Next mistakes naming the background's class: 37% (expected 30% or less). But there are only about 90 mistakes per seed (E007: 320–390). Counted in images, mistakes that name the background's class fall from about 200 to about 34 per seed.
+- ✓ Original images 97.5% and validation 97.6%: just above our 97% limit.
+- ✗ Object only (Only-FG) rose much more than expected: 93.9 → 98.4 (we expected no change).
+- ✓ The BG-Gap is close to 0 in every class (−0.2 to 0.5). The largest falls are in deer (10.2 → −0.1), plane and ship (5.9 → about 0) and frog (5.0 → 0.1).
+
+**Looking closer** (analyses chosen after seeing the result):
+- **Without an object, the model mostly answers "ship"** (68–85% of Only-BG-B images, depending on the seed). It seems to be its default answer when there is no object. So ship's high Only-BG-B accuracy (83.5%) is this default answer, not background reading.
+- **No-FG stays at 33%,** above chance. No-FG keeps the object's outline (in black), so the model may recognise the shape. Only-BG-B hides the shape and is near chance. (Likely explanation, not tested.)
+- **The cost is in small objects on natural photos.** Original accuracy for small objects: 98.5 → 95.4; for large objects: 99.0 → 98.6. In real photos, the background helps with small objects, and E012 no longer uses that help.
+- **E012 is better on pasted images than on natural photos** (Mixed-Same 98.4 vs Original 97.5). E007 is the other way round (97.3 vs 99.0). So E012 is partly "used to" pasted images. This does not change the BG-Gap, because both of its variants are pasted images, and Only-BG-B confirms the result without pasting.
+- **Object recognition improves most for small objects:** Only-FG 86.8 → 97.2.
+- **During training** (seed 0): the BG-Gap is about 0 and Only-BG-B about 12% from the first epoch. Original accuracy rises slowly (95.5 → 97.4).
+
+**Conclusion.**
+- Random backgrounds remove the measured background reliance almost completely (BG-Gap 4.2 → 0.1). This holds in all seeds, all classes and all object sizes.
+- This supports the project's main idea. Generic augmentation did not reduce the BG-Gap (it rose to as much as 7.1). An intervention that changes the background but not the object removes it.
+- The model did not just get used to pasted images: on natural backgrounds with nothing pasted (Only-BG-B), it is near chance.
+- **The cost:** 1.5 points on original photos, mostly for small objects. Relying on the background is not only a shortcut. In natural photos it is sometimes useful information.
+- **Limits:**
+  - The intervention needs object masks at training time.
+  - Pasted objects keep a thin border of their original background (F-10). The BG-Gap cannot show whether the model uses that border. Testing with slightly shrunk masks would check it.

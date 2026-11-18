@@ -30,3 +30,6 @@ date,run,reference,delta_bg_gap,ci_low,ci_high
 2026-11-09,E008-rn50-ft-flipcrop-s1,E010-rn50-ft-flip-s1,1.93,1.1,2.78
 2026-11-09,E011-rn50-ft-flipcrop25-s2,E010-rn50-ft-flip-s2,1.34,0.57,2.12
 2026-11-09,E008-rn50-ft-flipcrop-s2,E010-rn50-ft-flip-s2,1.99,1.25,2.76
+2026-11-18,E012-rn50-ft-bgrand-s0,E007-rn50-ft-noaug-s0,-4.22,-4.9,-3.56
+2026-11-18,E012-rn50-ft-bgrand-s1,E007-rn50-ft-noaug-s1,-3.77,-4.45,-3.1
+2026-11-18,E012-rn50-ft-bgrand-s2,E007-rn50-ft-noaug-s2,-4.2,-4.88,-3.54

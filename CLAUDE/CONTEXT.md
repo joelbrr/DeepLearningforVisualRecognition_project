@@ -384,7 +384,7 @@ on Kaggle, with GrabCut masks).
 - [x] Phase 2: E008 = baseline + crop & flip (D-017, Iteration 4) — done 2026-10-31: BG-Gap rises 4.2 → 7.1 (all 3 seeds), mostly on small objects; suspected cause: crops make objects look bigger in training than at test (not tested yet)
 - [x] Iteration 5 (E009, 2026-11-05): enlarged test images. Size mismatch explains weaker object recognition in E008, not its higher BG-Gap (rejected). Next: flip only / milder crops
 - [x] Iteration 6 (E010, E011, 2026-11-09): BG-Gap none 4.2, flip 4.8, crop 25-100% 5.9, crop 8-100% 7.1. The crop raises it, the flip has no clear effect; milder crops remove about half of the rise (cause not separated: partial objects or fitting)
-- [ ] Phase 3: E012 = random backgrounds on all training images (D-019, Iteration 7) — predictions written, to run on Kaggle
+- [x] Phase 3: E012 = random backgrounds on all training images (D-019, Iteration 7) — done 2026-11-18: BG-Gap 4.2 → 0.1 (all seeds, all classes), Only-BG-B 41.8 → 12.4; cost −1.5 on original photos (small objects)
 - [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)
