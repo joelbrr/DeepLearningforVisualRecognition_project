@@ -4,6 +4,9 @@ backgrounds_challenge_data/
 *.zip
 /data/
 
+# Figures that contain RIVAL10 photos (research-only licence)
+figures/local/
+
 # Model weights / checkpoints (large; keep them on Kaggle / Drive)
 *.pt
 *.pth

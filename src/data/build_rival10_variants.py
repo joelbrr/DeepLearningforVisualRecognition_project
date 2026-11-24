@@ -1,6 +1,6 @@
 """Build IN-9-style test variants for RIVAL10 from its object masks (rules in D-015).
 
-    python -m src.data.build_rival10_variants [--split test] [--out <dir>] [--seed 0]
+    python -m src.data.build_rival10_variants [--split test|val] [--out <dir>] [--seed 0]
 
 For every image of the split:
     original     the image
@@ -19,6 +19,10 @@ same evaluation code reads it:
 Also writes <out>/manifest.csv and results/rival10_<split>_variants_manifest.csv
 (IDs and choices only, no images: the RIVAL10 licence forbids redistribution).
 
+--split val builds the same variants from our validation images (the 'val' rows of
+results/rival10_split.csv, which live in RIVAL10's train folder), only for choosing
+settings without looking at the test set (D-021).
+
 --erode N (diagnostic, D-020) shrinks the pasted object's mask by N pixels, which
 removes the thin border of original background around it. It writes only the Mixed
 variants, with the same object/background pairs, and leaves the repository manifest alone.
@@ -31,7 +35,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageFilter
 
-from src.data.rival10 import CLASSES, NUM_CLASSES, RAW_ROOT, VARIANTS_ROOT, list_images, load_mask
+from src.data.rival10 import (CLASSES, NUM_CLASSES, RAW_ROOT, VAL_VARIANTS_ROOT, VARIANTS_ROOT,
+                              list_images, load_mask)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -75,18 +80,23 @@ def save(arr, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--split', default='test')
+    ap.add_argument('--split', choices=['test', 'val'], default='test')
     ap.add_argument('--raw-root', default=str(RAW_ROOT))
-    ap.add_argument('--out', default=str(VARIANTS_ROOT))
+    ap.add_argument('--out', help='default: RIVAL10_VARIANTS, or RIVAL10_VAL_VARIANTS for --split val')
     ap.add_argument('--strip-min', type=float, default=0.05)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--erode', type=int, default=0, help='shrink pasted object masks by this many pixels (Mixed only)')
     args = ap.parse_args()
-    out = Path(args.out)
+    out = Path(args.out or (VAL_VARIANTS_ROOT if args.split == 'val' else VARIANTS_ROOT))
     rng = np.random.default_rng(args.seed)
     class_dirs = [f'{k:02d}_{c}' for k, c in enumerate(CLASSES)]
 
-    imgs = list_images(args.split, args.raw_root)
+    if args.split == 'val':
+        split = pd.read_csv(REPO / 'results' / 'rival10_split.csv')
+        imgs = list_images('train', args.raw_root)
+        imgs = imgs[imgs.image_id.isin(split.image_id[split.split == 'val'])].reset_index(drop=True)
+    else:
+        imgs = list_images(args.split, args.raw_root)
     nonempty = [load_mask(p).any() for p in imgs['mask_path']]
     print(f'{len(imgs)} {args.split} images; dropping {len(imgs) - sum(nonempty)} with an empty mask', flush=True)
     imgs = imgs[nonempty].reset_index(drop=True)

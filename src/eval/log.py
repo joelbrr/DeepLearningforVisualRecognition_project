@@ -17,7 +17,8 @@ PER_CLASS_CSV = ROOT / 'results' / 'per_class.csv'
 EXPERIMENTS_MD = ROOT / 'docs' / 'EXPERIMENTS.md'
 MD_START, MD_END = '<!-- RESULTS:START -->', '<!-- RESULTS:END -->'
 DATASET_TITLES = {'in9': 'IN-9 — official test set (Xiao et al.)',
-                  'rival10': 'RIVAL10 — our test variants (D-015)'}
+                  'rival10': 'RIVAL10 — our test variants (D-015)',
+                  'rival10-val': 'RIVAL10 — variants of our validation images (only for choosing settings, D-021)'}
 
 META_COLUMNS = [
     'run_id', 'dataset', 'date', 'phase', 'condition', 'description',

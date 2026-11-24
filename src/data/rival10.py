@@ -39,6 +39,8 @@ WNID_TO_CLASS = {
 
 RAW_ROOT = Path(os.environ.get('RIVAL10_ROOT', 'C:/Users/joelb/data/RIVAL10'))
 VARIANTS_ROOT = Path(os.environ.get('RIVAL10_VARIANTS', 'C:/Users/joelb/data/rival10_variants'))
+# The same variants built from our validation images, only for choosing settings (D-021)
+VAL_VARIANTS_ROOT = Path(os.environ.get('RIVAL10_VAL_VARIANTS', 'C:/Users/joelb/data/rival10_val_variants'))
 
 
 def label_of(image_id):

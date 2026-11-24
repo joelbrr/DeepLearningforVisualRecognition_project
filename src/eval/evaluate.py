@@ -44,6 +44,9 @@ DATASETS = {
                 in1k_map=in9.load_in_to_in9, bg_label=None),
     'rival10': dict(classes=rival10.CLASSES, root=rival10.VARIANTS_ROOT, reader=VariantDataset,
                     in1k_map=rival10.load_in_to_rival10, bg_label=rival10.label_of),
+    # Same variants built from our validation images: only for choosing settings (D-021)
+    'rival10-val': dict(classes=rival10.CLASSES, root=rival10.VAL_VARIANTS_ROOT, reader=VariantDataset,
+                        in1k_map=rival10.load_in_to_rival10, bg_label=rival10.label_of),
 }
 
 

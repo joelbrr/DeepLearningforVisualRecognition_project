@@ -521,3 +521,28 @@ Compared with what we expected:
 - **E012 does not use the leftover border.**
 - **E007 does use it**, so the normal BG-Gap underestimates the baseline's reliance on the background. Without the border it is 5.5 instead of 4.2, and E012's improvement is even larger (about −5.3 instead of −4.1).
 - **Limit:** Grad-CAM for the correct class cannot show what misleads a model. Maps for the predicted (wrong) class would show that.
+
+### Iteration 9 — Masks in the architecture or in the objective? (E014 second output, E015 gradient penalty; planned)
+
+**Question.** E012 used the masks to change the training **data** and removed the BG-Gap. Do the masks also work when used in the **architecture** (a second output that draws the object's silhouette) or in the **objective** (a penalty when the decision depends on background pixels)? Both train on the normal photos, so the model cannot just get used to pasted images (D-022).
+
+**Plan.**
+1. Build the variants of our validation images (D-021).
+2. Weight search, seed 0, evaluated **only on validation variants**: weights 0.1, 1 and 10 for both E014 and E015, with gradient clipping (D-022). For reference, E007 and E012 (seed 0) are also evaluated on the validation variants.
+3. Choose one weight per method with the D-021 rule.
+4. Train the chosen weights with 3 seeds and evaluate on the test variants, plus Grad-CAM (D-020).
+
+**Expected on the test set** (written before running, 2026-11-24; E007 / E012 in brackets):
+- **Second output (E014):** little effect. Knowing where the object is does not force the classifier to ignore the background.
+  - BG-Gap 3.0 or more (4.2 / 0.1).
+  - Only-BG-B 35% or more (41.8 / 12.4).
+  - Original images 98.5% or more (99.0 / 97.5).
+  - The model does learn the silhouette: on validation, its 7×7 predictions match the masks clearly better than chance.
+- **Gradient penalty (E015):** a real but partial effect, at a smaller cost than E012.
+  - BG-Gap between 0.5 and 3.0.
+  - Only-BG-B below 35%.
+  - Original images 98.0% or more.
+  - Grad-CAM: at least 3 points more of the map on the object than E007 (56.4%).
+- If the second output also lowers the BG-Gap below 3.0, our idea "knowing is not ignoring" is wrong.
+
+**Result.** Not run yet.

@@ -130,6 +130,36 @@ This file lists the choices made in the project and the reason for each one. Res
 **Why:** the BG-Gap measures behaviour. Grad-CAM shows where in the image the decision comes from, which gives a second, independent view. Using the mask turns the pictures into a number we can compare across models.
 **Limit:** a 7 × 7 map is coarse (cells of 32 pixels), so it cannot follow the outline of small objects. We therefore compare models with each other and by object size, not against a perfect score.
 
+### D-021 — Choosing settings with validation variants
+**Decision:**
+- Some interventions have a weight that must be chosen. We choose it **without the test set** (D-004).
+- We build the same edited images (Mixed-Same, Mixed-Rand, Only-BG…) from our 2,109 validation images, with the same rules (`--split val`). These are never used for training.
+- **Rule, fixed before any run:**
+  - try 3 weights with seed 0;
+  - keep only the weights with at least 97% accuracy on the normal validation photos;
+  - among them, choose the lowest validation BG-Gap;
+  - if two are within 1 point, choose the smaller weight.
+- Only the chosen weight is trained with 3 seeds and evaluated on the test set.
+
+**Why:** choosing the weight by its test result would make it look better than it is.
+
+### D-022 — Two more ways to use the masks: a second output and a gradient penalty
+**Decision:** two new interventions, each compared with E007. Same training photos (real backgrounds, nothing pasted), no augmentation. Masks are used only during training; the saved model is a normal ResNet-50.
+- **Second output ("seg"):** a small extra head on the last block of the ResNet (where the classifier also reads):
+  - two layers: 3×3 convolution 2048→256, then 1×1 convolution 256→1 (about 4.7 million extra weights; the ResNet has 23.5 million);
+  - it predicts, for each of the 7×7 cells, how much of the cell is object; it learns from the training mask, shrunk to 7×7;
+  - loss = classification + weight × silhouette error.
+- **Gradient penalty ("rrr"):** Ross et al. (2017), "Right for the Right Reasons":
+  - loss = classification + weight × (how much the output changes when background pixels change)²;
+  - this uses input gradients, not Grad-CAM, so the model is not trained on the same tool we use to measure it (D-020).
+- **Weights to try: 0.1, 1 and 10 for both methods,** chosen with D-021.
+  - At the start, with weight 1, the extra term is 0.70 (silhouette) or 0.26 (penalty), against 2.37 for classification.
+  - Our first plan was to start the extra term at 0.1×, 1× and 10× the classification loss (weights 0.3/3/30 and 1/10/100). Short tests on the laptop, before any real run, showed that the largest weights stop the model from learning the classes. So we moved both methods to 0.1, 1 and 10.
+- **Gradient clipping at 10** for both methods. Without it, the penalty made training diverge in a few steps (update size from about 9 to over 90,000), and a large silhouette weight did too. E007 and E012 had no clipping, so this is part of these two methods.
+
+**Why:** E012 uses the masks in the **data**. These use them in the **architecture** and in the **objective**. Comparing the three shows where the mask has to act to remove background reliance, and at what cost.
+**Cost:** the penalty needs a second backward pass, so it trains about 3 times slower.
+
 ---
 
 ## Facts we checked

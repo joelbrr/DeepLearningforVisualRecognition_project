@@ -10,8 +10,17 @@
 - The model after the last epoch is the result (D-016). Its predictions and metrics
   are saved like any other run; add --record to put them in results/experiments.csv
   (on Kaggle, record later on the laptop with `python -m src.eval.record <run_id>`).
+- --mask-loss uses the training masks in the loss (D-022), with weight --mask-weight:
+    seg   a second output draws the object's silhouette from the last block (7 x 7)
+    rrr   penalty on input gradients over background pixels (Ross et al., 2017)
+  The saved model is a plain ResNet, so evaluation is unchanged. Mask losses also clip
+  the gradient norm (--clip-grad, default 10 for them): without it the extra term made
+  training diverge in our tests.
+- --eval-dataset rival10-val evaluates the variants of our validation images instead
+  of the test variants, for choosing settings without the test set (D-021).
 """
 import argparse
+import json
 import random
 import time
 from datetime import date
@@ -21,12 +30,13 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 from src.data.build_rival10_variants import largest_strip, tiled_background
-from src.data.rival10 import CLASSES, RAW_ROOT, VARIANTS_ROOT, load_mask
+from src.data.rival10 import CLASSES, RAW_ROOT, load_mask
 from src.data.variants import IMAGENET_MEAN, IMAGENET_STD, NATIVE_SIZE
 from src.eval import log
 from src.eval.evaluate import evaluate_variants, git_commit, save_run, test_erode
@@ -88,6 +98,69 @@ class RandomBackgroundImages(RIVAL10Images):
         return self.transform(Image.fromarray(np.where(mask[..., None], img, background))), self.labels[i]
 
 
+class RIVAL10ImagesWithMask(RIVAL10Images):
+    """RIVAL10 images with their object mask, as (image, label, mask); for --mask-loss."""
+
+    def __init__(self, rows, root, transform):
+        super().__init__(rows, root, transform)
+        self.masks = [Path(root) / 'train' / 'entire_object_masks' / p.name for p in self.paths]
+
+    def __getitem__(self, i):
+        x, label = super().__getitem__(i)
+        return x, label, torch.from_numpy(load_mask(self.masks[i])).float()
+
+
+class SegmentationLoss:
+    """Second output (D-022): a small head on the last block predicts, for each of its 7 x 7
+    cells, the share of the cell covered by the object. The classifier is unchanged."""
+    needs_input_grad = False
+
+    def __init__(self, model, weight):
+        device = next(model.parameters()).device
+        model.seg_head = nn.Sequential(nn.Conv2d(2048, 256, 3, padding=1), nn.BatchNorm2d(256), nn.ReLU(inplace=True),
+                                       nn.Conv2d(256, 1, 1)).to(device)
+        model.layer4.register_forward_hook(lambda module, inputs, output: setattr(self, 'features', output))
+        self.model, self.weight = model, weight
+
+    def __call__(self, x, logits, mask):
+        pred = self.model.seg_head(self.features)[:, 0]
+        target = F.adaptive_avg_pool2d(mask[:, None], pred.shape[-2:])[:, 0]
+        return self.weight * F.binary_cross_entropy_with_logits(pred.float(), target)
+
+
+class BackgroundGradientLoss:
+    """Penalty (D-022; Ross et al., 2017, "Right for the Right Reasons"): squared input
+    gradients of the summed log-probabilities, on background pixels only."""
+    needs_input_grad = True
+
+    def __init__(self, weight):
+        self.weight = weight
+
+    def __call__(self, x, logits, mask):
+        log_probs = F.log_softmax(logits.float(), dim=1).sum()
+        # Scaling by 1024 during this inner backward pass keeps small fp16 gradients
+        # (mixed precision) from rounding to zero; it is undone right after.
+        grad, = torch.autograd.grad(1024 * log_probs, x, create_graph=True)
+        background = (grad / 1024 * (1 - mask[:, None])) ** 2
+        return self.weight * background.sum(dim=(1, 2, 3)).mean()
+
+
+@torch.no_grad()
+def silhouette_quality(model, seg, loader, device):
+    """How well the second output draws the silhouette (D-022): mean absolute error of the
+    7 x 7 object shares, next to the error of always guessing the average share."""
+    model.eval()
+    errors, targets = [], []
+    for x, _, mask in loader:
+        model(x.to(device))
+        pred = torch.sigmoid(model.seg_head(seg.features)[:, 0].float()).cpu()
+        target = F.adaptive_avg_pool2d(mask[:, None], pred.shape[-2:])[:, 0]
+        errors.append((pred - target).abs().flatten(1).mean(1))
+        targets.append(target)
+    targets = torch.cat(targets)
+    return {'mae': float(torch.cat(errors).mean()), 'mae_average_guess': float((targets - targets.mean()).abs().mean())}
+
+
 def seed_everything(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -95,21 +168,30 @@ def seed_everything(seed):
     torch.cuda.manual_seed_all(seed)
 
 
-def run_epoch(model, loader, device, optimizer=None, scaler=None):
-    """One pass over `loader`; trains if an optimizer is given. Returns (mean loss, accuracy %)."""
+def run_epoch(model, loader, device, optimizer=None, scaler=None, mask_loss=None, clip_grad=0):
+    """One pass over `loader`; trains if an optimizer is given. Returns (mean loss, accuracy %).
+    With `mask_loss`, the training loader also gives masks and the loss adds the mask term."""
     training = optimizer is not None
     model.train(training)
     loss_fn = nn.CrossEntropyLoss()
     total, correct, loss_sum = 0, 0, 0.0
     with torch.set_grad_enabled(training):
-        for x, y in loader:
-            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+        for batch in loader:
+            x, y = batch[0].to(device, non_blocking=True), batch[1].to(device, non_blocking=True)
+            use_mask = training and mask_loss is not None
+            if use_mask and mask_loss.needs_input_grad:
+                x.requires_grad_(True)
             with torch.autocast(device_type=device, enabled=device == 'cuda'):
                 logits = model(x)
                 loss = loss_fn(logits, y)
+                if use_mask:
+                    loss = loss + mask_loss(x, logits, batch[2].to(device, non_blocking=True))
             if training:
                 optimizer.zero_grad(set_to_none=True)
                 scaler.scale(loss).backward()
+                if clip_grad:
+                    scaler.unscale_(optimizer)
+                    nn.utils.clip_grad_norm_(model.parameters(), clip_grad)
                 scaler.step(optimizer)
                 scaler.update()
             total += len(y)
@@ -128,6 +210,12 @@ def main():
     ap.add_argument('--aug', default='none')
     ap.add_argument('--background', choices=['original', 'random'], default='original',
                     help="'random' pastes every training object on a random background (D-019)")
+    ap.add_argument('--mask-loss', choices=['none', 'seg', 'rrr'], default='none',
+                    help="use the training masks in the loss (D-022): 'seg' second output, 'rrr' gradient penalty")
+    ap.add_argument('--mask-weight', type=float, default=1.0, help='weight of the mask term')
+    ap.add_argument('--clip-grad', type=float, help='clip the gradient norm; default 10 with --mask-loss, else off')
+    ap.add_argument('--eval-dataset', choices=['rival10', 'rival10-val'], default='rival10',
+                    help="'rival10-val': evaluate the variants of our validation images, not the test (D-021)")
     ap.add_argument('--arch', default='resnet50')
     ap.add_argument('--weights', default='IMAGENET1K_V1')
     ap.add_argument('--epochs', type=int, default=15)
@@ -136,12 +224,16 @@ def main():
     ap.add_argument('--weight-decay', type=float, default=1e-4)
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--raw-root', default=str(RAW_ROOT))
-    ap.add_argument('--variants-root', default=str(VARIANTS_ROOT))
+    ap.add_argument('--variants-root', help="variants to evaluate; default: the --eval-dataset's")
     ap.add_argument('--test-every', type=int, default=1, help='evaluate test variants every N epochs (0: only at the end)')
     ap.add_argument('--subset', type=float, default=1.0, help='fraction of training images (debugging only)')
     ap.add_argument('--test-subsample', type=int, default=1, help='every k-th test image (debugging only)')
     ap.add_argument('--record', action='store_true', help='also add the run to results/experiments.csv')
     args = ap.parse_args()
+    if args.clip_grad is None:
+        args.clip_grad = 10.0 if args.mask_loss != 'none' else 0.0
+    assert args.mask_loss == 'none' or (args.aug == 'none' and args.background == 'original'), \
+        'mask losses are tested on their own: no augmentation, original backgrounds'
 
     seed_everything(args.seed)
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -154,7 +246,8 @@ def main():
         train_rows = train_rows.sample(frac=args.subset, random_state=args.seed)
     val_rows = split[split['split'] == 'val']
     g = torch.Generator().manual_seed(args.seed)
-    train_images = RandomBackgroundImages if args.background == 'random' else RIVAL10Images
+    train_images = (RandomBackgroundImages if args.background == 'random'
+                    else RIVAL10ImagesWithMask if args.mask_loss != 'none' else RIVAL10Images)
     train_loader = DataLoader(train_images(train_rows, args.raw_root, make_transform(args.aug)),
                               batch_size=args.batch_size, shuffle=True, generator=g,
                               num_workers=args.workers, pin_memory=device == 'cuda', drop_last=True)
@@ -163,6 +256,8 @@ def main():
     print(f'{len(train_rows)} train / {len(val_rows)} val images, device {device}', flush=True)
 
     model = build_model(args.arch, args.weights, num_classes=len(CLASSES)).to(device)
+    mask_loss = (SegmentationLoss(model, args.mask_weight) if args.mask_loss == 'seg'
+                 else BackgroundGradientLoss(args.mask_weight) if args.mask_loss == 'rrr' else None)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     scaler = torch.amp.GradScaler(enabled=device == 'cuda')
@@ -170,7 +265,7 @@ def main():
     epochs, preds = [], None
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
-        train_loss, train_acc = run_epoch(model, train_loader, device, optimizer, scaler)
+        train_loss, train_acc = run_epoch(model, train_loader, device, optimizer, scaler, mask_loss, args.clip_grad)
         val_loss, val_acc = run_epoch(model, val_loader, device)
         scheduler.step()
         row = {'epoch': epoch, 'lr': scheduler.get_last_lr()[0], 'train_loss': train_loss, 'train_acc': train_acc,
@@ -178,25 +273,38 @@ def main():
         last = epoch == args.epochs
         if last or (args.test_every and epoch % args.test_every == 0):
             model.eval()
-            preds = evaluate_variants(model, 'rival10', device, args.variants_root,
+            preds = evaluate_variants(model, args.eval_dataset, device, args.variants_root,
                                       subsample=args.test_subsample, batch_size=2 * args.batch_size,
                                       workers=args.workers, verbose=False)
-            row.update({f'test_{k}': v for k, v in summarize(preds, CLASSES).items()})
+            prefix = 'test_' if args.eval_dataset == 'rival10' else 'valvar_'
+            row.update({f'{prefix}{k}': v for k, v in summarize(preds, CLASSES).items()})
         row['seconds'] = time.time() - t0
         epochs.append(row)
         pd.DataFrame(epochs).round(4).to_csv(out / 'epochs.csv', index=False)
-        test_info = f", test BG-Gap {row['test_bg_gap']:.1f}" if 'test_bg_gap' in row else ''
+        gap = row.get('test_bg_gap', row.get('valvar_bg_gap'))
+        test_info = f", {args.eval_dataset} BG-Gap {gap:.1f}" if gap is not None else ''
         print(f'epoch {epoch:2d}: train {train_acc:.1f}%, val {val_acc:.1f}%{test_info} ({row["seconds"]:.0f}s)', flush=True)
 
-    torch.save({'model': model.state_dict(), 'args': vars(args)}, out / 'final.pt')
+    if args.mask_loss == 'seg':
+        val_masks = DataLoader(RIVAL10ImagesWithMask(val_rows, args.raw_root, make_transform('none')),
+                               batch_size=2 * args.batch_size, num_workers=args.workers)
+        quality = silhouette_quality(model, mask_loss, val_masks, device)
+        (out / 'silhouette.json').write_text(json.dumps(quality, indent=2))
+        print(f"silhouette on validation: error {quality['mae']:.3f} (average guess {quality['mae_average_guess']:.3f})")
+    # The classifier alone (a plain ResNet), so every evaluation tool can load it
+    classifier = {k: v for k, v in model.state_dict().items() if not k.startswith('seg_head.')}
+    torch.save({'model': classifier, 'args': vars(args)}, out / 'final.pt')
     meta = {
-        'run_id': args.run_id, 'dataset': 'rival10', 'date': date.today().isoformat(), 'phase': args.phase,
+        'run_id': args.run_id, 'dataset': args.eval_dataset, 'date': date.today().isoformat(), 'phase': args.phase,
         'condition': args.condition or args.run_id, 'description': args.description,
         'arch': args.arch, 'init_weights': args.weights, 'head': f'{len(CLASSES)}-way',
         'train_data': f'RIVAL10 train split ({len(train_rows)} images)', 'train_aug': args.aug,
-        'intervention': 'random_background' if args.background == 'random' else '', 'seed': args.seed, 'epochs': args.epochs,
+        'intervention': ('random_background' if args.background == 'random'
+                         else f'mask_{args.mask_loss} (weight {args.mask_weight:g}, clip {args.clip_grad:g})'
+                         if args.mask_loss != 'none' else ''),
+        'seed': args.seed, 'epochs': args.epochs,
         'checkpoint': str((out / 'final.pt').relative_to(log.ROOT)), 'test_size': NATIVE_SIZE,
-        'test_erode': test_erode('rival10', args.variants_root), 'git_commit': git_commit(),
+        'test_erode': test_erode(args.eval_dataset, args.variants_root), 'git_commit': git_commit(),
     }
     if args.subset < 1 or args.test_subsample > 1:
         print('debug run (subset or subsampled test): saved, not recorded')
