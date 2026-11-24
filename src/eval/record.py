@@ -16,6 +16,9 @@ def main(run_ids):
     for run_id in run_ids:
         run = log.ROOT / 'results' / 'runs' / run_id
         m = json.loads((run / 'metrics.json').read_text())
+        # Runs saved before these columns existed all used the standard 224-pixel test set
+        m['meta'].setdefault('test_size', 224)
+        m['meta'].setdefault('test_erode', 0)
         if (run / 'gradcam.json').exists():  # written by src.eval.gradcam (D-020)
             gradcam = json.loads((run / 'gradcam.json').read_text())['summary']
             m['summary']['mask_energy'] = gradcam['original']['mask_energy']

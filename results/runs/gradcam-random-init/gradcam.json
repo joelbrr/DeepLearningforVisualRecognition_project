@@ -1,0 +1,20 @@
+{
+  "checkpoint": null,
+  "random_init": true,
+  "layer": "layer4",
+  "target": "correct class",
+  "summary": {
+    "mixed_rand": {
+      "mask_energy": 32.28420526685219,
+      "object_area": 37.41888857725408,
+      "empty_maps": 580,
+      "n": 5283
+    },
+    "original": {
+      "mask_energy": 31.92737590093232,
+      "object_area": 37.41888857725408,
+      "empty_maps": 588,
+      "n": 5283
+    }
+  }
+}

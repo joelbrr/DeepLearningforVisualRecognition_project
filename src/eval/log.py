@@ -39,11 +39,13 @@ VARIANT_LABELS = {
 
 
 def _upsert(path, rows):
-    """Replace any existing rows with the same run_id, then append."""
+    """Replace any existing rows with the same run_id (keeping their place), append new runs."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        old = pd.read_csv(path)
+        old = pd.read_csv(path, dtype=str, keep_default_na=False)  # leave untouched rows exactly as written
+        order = {r: k for k, r in enumerate(dict.fromkeys(old['run_id']))}
         rows = pd.concat([old[~old['run_id'].isin(rows['run_id'])], rows])
+        rows = rows.sort_values('run_id', key=lambda s: s.map(order).fillna(len(order)), kind='stable')
     rows.to_csv(path, index=False)
 
 

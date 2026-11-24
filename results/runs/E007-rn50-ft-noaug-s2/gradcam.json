@@ -1,0 +1,20 @@
+{
+  "checkpoint": "/kaggle/working/repo/results/runs/E007-rn50-ft-noaug-s2-rerun/final.pt",
+  "random_init": false,
+  "layer": "layer4",
+  "target": "correct class",
+  "summary": {
+    "mixed_rand": {
+      "mask_energy": 61.39714482057516,
+      "object_area": 37.41888857725408,
+      "empty_maps": 3,
+      "n": 5283
+    },
+    "original": {
+      "mask_energy": 56.264759408362586,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    }
+  }
+}

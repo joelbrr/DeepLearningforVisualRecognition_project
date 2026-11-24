@@ -43,6 +43,8 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E010-rn50-ft-flip` | 3 | 99.1 ± 0.1 | 94.0 ± 0.9 | 51.6 ± 3.7 | 39.3 ± 1.3 | 41.1 ± 1.8 | 97.4 ± 0.3 | 92.6 ± 0.9 | 93.3 ± 0.6 | **4.8 ± 0.6** | 56.6 ± 4.9 |
 | `E011-rn50-ft-flipcrop25` | 3 | 98.8 ± 0.1 | 92.3 ± 0.8 | 50.8 ± 2.0 | 39.5 ± 0.2 | 40.2 ± 0.9 | 96.8 ± 0.4 | 91.0 ± 0.8 | 91.7 ± 0.7 | **5.9 ± 0.6** | 55.2 ± 1.8 |
 | `E012-rn50-ft-bgrand` | 3 | 97.5 ± 0.2 | 98.4 ± 0.1 | 33.3 ± 0.4 | 12.4 ± 0.3 | 15.0 ± 1.5 | 98.4 ± 0.0 | 98.3 ± 0.2 | 98.3 ± 0.0 | **0.1 ± 0.1** | 37.1 ± 3.7 |
+| `E013-rn50-ft-noaug-erode4` | 3 | – | – | – | – | – | 96.4 ± 0.2 | 90.9 ± 0.2 | 91.5 ± 0.8 | **5.5 ± 0.2** | 53.5 ± 1.7 |
+| `E013-rn50-ft-bgrand-erode4` | 3 | – | – | – | – | – | 97.0 ± 0.1 | 96.8 ± 0.3 | 96.6 ± 0.1 | **0.2 ± 0.2** | 28.5 ± 1.3 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -73,6 +75,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E012-rn50-ft-bgrand-s0` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
 | `E012-rn50-ft-bgrand-s1` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
 | `E012-rn50-ft-bgrand-s2` | rival10 | 2026-11-09 | `E012-rn50-ft-bgrand` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds on all training images (D-019) |
+| `E013-rn50-ft-noaug-s0-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-noaug-erode4` | 0 | E007-rn50-ft-noaug-s0 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E013-rn50-ft-noaug-s1-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-noaug-erode4` | 1 | E007-rn50-ft-noaug-s1 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E013-rn50-ft-noaug-s2-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-noaug-erode4` | 2 | E007-rn50-ft-noaug-s2 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E013-rn50-ft-bgrand-s0-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 0 | E012-rn50-ft-bgrand-s0 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E013-rn50-ft-bgrand-s1-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 1 | E012-rn50-ft-bgrand-s1 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E013-rn50-ft-bgrand-s2-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 2 | E012-rn50-ft-bgrand-s2 on Mixed images with object masks shrunk by 4 px (D-020) |
 <!-- RESULTS:END -->
 
 ---
@@ -445,7 +453,7 @@ Compared with what we expected:
   - The intervention needs object masks at training time.
   - Pasted objects keep a thin border of their original background (F-10). The BG-Gap cannot show whether the model uses that border. Testing with slightly shrunk masks would check it.
 
-### Iteration 8 — Where do the models look? (Grad-CAM, E013 border check; 3 seeds; planned)
+### Iteration 8 — Where do the models look? (Grad-CAM, E013 border check; 3 seeds)
 
 **Question.** Do the heat maps agree with the BG-Gap? We expect models that rely more on the background to put less of their Grad-CAM map on the object (D-020). We also check whether E012 used the thin border of original background that stays around pasted objects.
 
@@ -467,4 +475,49 @@ Compared with what we expected:
   - If E012 did not use the border, its loss is at most 1 point larger than E007's and its BG-Gap stays at 1 or less.
   - If E012 loses at least 2 points more than E007, it was partly using the border.
 
-**Result.** Not run yet.
+**Result** (2026-11-24, 3 seeds; script: `src/eval/iteration8_analysis.py`).
+- Kaggle found the weights of E007 (retrained) and E012 only. E008, E010 and E011 are still missing, so the comparison between augmentations is not done yet.
+- The retrained E007 models give exactly the same predictions as the original ones (all 41,708 images, all 3 seeds).
+
+**Where the models look** (share of the Grad-CAM map on the object; the object covers 37.4% of the image on average):
+
+| | E007 (baseline) | E012 (random backgrounds) | Random weights |
+|---|---|---|---|
+| Original images | 56.4 ± 0.3 | **65.6 ± 0.1** | 31.9 |
+| Mixed-Rand | 61.5 ± 0.2 | 63.7 ± 0.3 | 32.3 |
+| Original, small objects (area 14%) | 31.6 | 41.8 | 11.0 |
+| Original, medium objects (area 35%) | 58.2 | 68.8 | 29.2 |
+| Original, large objects (area 63%) | 79.5 | 86.1 | 59.1 |
+
+- E012 − E007 on original images, per seed: +9.3 [+9.2, +9.5], +8.7 [+8.6, +8.9], +9.4 [+9.2, +9.6].
+- Per class, the largest gains are in frog (+14.2), ship (+11.7), bird (+11.7) and deer (+9.8); the smallest in dog (+6.6) and car (+6.5).
+- Similarity of the maps (rank correlation, 1 = same): two seeds of the same model 0.90–0.93; E007 vs E012 0.87; trained vs random weights 0.24.
+
+**Border check** (Mixed images with masks shrunk by 4 pixels; change in accuracy, mean of 3 seeds):
+
+| | E007 | E012 |
+|---|---|---|
+| Mixed-Same | −1.0 | −1.4 |
+| Mixed-Rand | −2.3 | −1.5 |
+| BG-Gap, normal → shrunk masks | 4.2 → **5.5** | 0.1 → 0.2 |
+
+- With shrunk masks, E012 − E007 in BG-Gap, per seed: −5.2 [−6.0, −4.4], −5.3 [−6.2, −4.5], −5.4 [−6.2, −4.6].
+
+Compared with what we expected:
+- ✓ E007 puts much more of its map on the object than the object's area (56.4% vs 37.4%).
+- ✓ **Main prediction:** E012 puts 9 points more of its map on the object than E007, in all 3 seeds (expected at least 3).
+- — The order of all five models could not be tested, because three were missing.
+- ✗ On Mixed-Rand the difference is **smaller** (+2.2), not larger. Reason: Grad-CAM shows where the evidence **for the correct class** comes from. In Mixed-Rand the background belongs to another class, so it gives no evidence for the correct class, for either model. Only original images, where the real background does support the class, show the difference.
+- ~ By size: the gain is similar for small and medium objects (+10.2, +10.6), and smaller for large objects (+6.6), which already fill most of the image.
+- ~ Tool check: with random weights, 31.9% of the map is on the object, a little below its area (37.4%; we expected within 5 points). It clearly does not prefer the object, and its maps do not look like those of the trained models (0.24 vs 0.90–0.93). The tool passes.
+- ✗ Border check for E007: its BG-Gap **rises** from 4.2 to 5.5 (we expected within 1 point). Without the border, E007 loses more on Mixed-Rand (−2.3) than on Mixed-Same (−1.0).
+- ✓ Border check for E012: it loses about the same on both (−1.4 and −1.5), and its BG-Gap stays at 0.2. That loss comes from the object pixels removed, not from the background.
+
+**Looking closer** (chosen after seeing the result): on Mixed-Rand, when E007 is wrong, only 42% of its map for the correct class is on the object (63% when it is right).
+
+**Conclusion.**
+- **Grad-CAM agrees with the BG-Gap.** E012 takes its evidence more from the object (66% vs 56%), most of all in classes with a typical background. This is a second, independent view of the Iteration 7 result.
+- The maps of the two models are still broadly similar (0.87). E012 does not look somewhere else; it moves part of its attention from the background to the object.
+- **E012 does not use the leftover border.**
+- **E007 does use it**, so the normal BG-Gap underestimates the baseline's reliance on the background. Without the border it is 5.5 instead of 4.2, and E012's improvement is even larger (about −5.3 instead of −4.1).
+- **Limit:** Grad-CAM for the correct class cannot show what misleads a model. Maps for the predicted (wrong) class would show that.

@@ -2,10 +2,10 @@
   "meta": {
     "run_id": "E007-rn50-ft-noaug-s0-rerun",
     "dataset": "rival10",
-    "date": "2026-11-05",
+    "date": "2026-11-18",
     "phase": "0",
     "condition": "E007-rn50-ft-noaug-rerun",
-    "description": "Rerun of E007 seed 0 to get its weights (Iteration 5)",
+    "description": "Rerun of E007 to get its weights (Iteration 8)",
     "arch": "resnet50",
     "init_weights": "IMAGENET1K_V1",
     "head": "10-way",
@@ -16,7 +16,8 @@
     "epochs": 15,
     "checkpoint": "results/runs/E007-rn50-ft-noaug-s0-rerun/final.pt",
     "test_size": 224,
-    "git_commit": "d6431c7"
+    "test_erode": 0,
+    "git_commit": "5d3e278"
   },
   "summary": {
     "acc_original": 99.05356804845732,

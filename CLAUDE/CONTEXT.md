@@ -385,6 +385,7 @@ on Kaggle, with GrabCut masks).
 - [x] Iteration 5 (E009, 2026-11-05): enlarged test images. Size mismatch explains weaker object recognition in E008, not its higher BG-Gap (rejected). Next: flip only / milder crops
 - [x] Iteration 6 (E010, E011, 2026-11-09): BG-Gap none 4.2, flip 4.8, crop 25-100% 5.9, crop 8-100% 7.1. The crop raises it, the flip has no clear effect; milder crops remove about half of the rise (cause not separated: partial objects or fitting)
 - [x] Phase 3: E012 = random backgrounds on all training images (D-019, Iteration 7) — done 2026-11-18: BG-Gap 4.2 → 0.1 (all seeds, all classes), Only-BG-B 41.8 → 12.4; cost −1.5 on original photos (small objects)
+- [x] Iteration 8 (Grad-CAM, E013, 2026-11-24): map share on the object E007 56.4% → E012 65.6% (area 37.4%); E012 does not use the border, E007 does (BG-Gap 4.2 → 5.5 with shrunk masks). Pending: Grad-CAM of E008/E010/E011 (weights not found on Kaggle)
 - [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)

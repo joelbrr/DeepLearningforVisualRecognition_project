@@ -150,7 +150,7 @@ This file lists the choices made in the project and the reason for each one. Res
 | F-12 | ImageNet has enough images with object boxes for every IN-9 class. |
 | F-13 | In IN-9, only images with enough free background (a strip of at least about 5% of the image) were used as backgrounds. |
 
-**Note for the report:** the BG-Gap probably underestimates how much models rely on the background, because mask edges keep a little of the original background (F-10).
+**Note for the report:** the BG-Gap probably underestimates how much models rely on the background, because mask edges keep a little of the original background (F-10). Measured on RIVAL10 (Iteration 8): with masks shrunk by 4 pixels, the baseline E007 goes from 4.2 to 5.5.
 
 ---
 

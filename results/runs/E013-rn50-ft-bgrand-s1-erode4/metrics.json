@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "run_id": "E013-rn50-ft-bgrand-s1-erode4",
+    "dataset": "rival10",
+    "date": "2026-11-18",
+    "phase": "",
+    "condition": "E013-rn50-ft-bgrand-erode4",
+    "description": "E012-rn50-ft-bgrand-s1 on Mixed images with object masks shrunk by 4 px (D-020)",
+    "arch": "resnet50",
+    "init_weights": "random",
+    "head": "10-way",
+    "train_data": "",
+    "train_aug": "",
+    "intervention": "",
+    "seed": 1,
+    "epochs": 15,
+    "checkpoint": "/kaggle/input/notebooks/joeelbr/notebook769ab48c54/repo/results/runs/E012-rn50-ft-bgrand-s1/final.pt",
+    "test_size": 224,
+    "test_erode": 4,
+    "git_commit": "5d3e278"
+  },
+  "summary": {
+    "acc_mixed_same": 97.06606095021768,
+    "acc_mixed_rand": 97.04713231118683,
+    "acc_mixed_next": 96.59284497444634,
+    "bg_gap": 0.01892863903085368,
+    "bg_gap_ci_low": -0.34071550255536626,
+    "bg_gap_ci_high": 0.37857278061707367,
+    "mn_bg_pred_rate": 1.0221465076660987,
+    "mn_bg_share_of_errors": 30.0,
+    "unmapped_pred_rate": 0.0
+  },
+  "per_class": [
+    {
+      "class": "truck",
+      "acc_mixed_same": 95.61752988047809,
+      "acc_mixed_rand": 95.81673306772909,
+      "acc_mixed_next": 95.4183266932271,
+      "bg_gap": -0.19920318725100117,
+      "mn_bg_pred_rate": 1.9920318725099602
+    },
+    {
+      "class": "car",
+      "acc_mixed_same": 97.94007490636703,
+      "acc_mixed_rand": 98.31460674157303,
+      "acc_mixed_next": 98.31460674157303,
+      "bg_gap": -0.37453183520599964,
+      "mn_bg_pred_rate": 0.37453183520599254
+    },
+    {
+      "class": "plane",
+      "acc_mixed_same": 98.10964083175804,
+      "acc_mixed_rand": 96.78638941398866,
+      "acc_mixed_next": 95.65217391304348,
+      "bg_gap": 1.3232514177693844,
+      "mn_bg_pred_rate": 2.835538752362949
+    },
+    {
+      "class": "ship",
+      "acc_mixed_same": 98.30188679245283,
+      "acc_mixed_rand": 98.11320754716981,
+      "acc_mixed_next": 97.9245283018868,
+      "bg_gap": 0.18867924528302638,
+      "mn_bg_pred_rate": 0.18867924528301888
+    },
+    {
+      "class": "cat",
+      "acc_mixed_same": 96.2406015037594,
+      "acc_mixed_rand": 96.80451127819549,
+      "acc_mixed_next": 96.2406015037594,
+      "bg_gap": -0.5639097744360981,
+      "mn_bg_pred_rate": 2.0676691729323307
+    },
+    {
+      "class": "dog",
+      "acc_mixed_same": 95.66854990583803,
+      "acc_mixed_rand": 96.045197740113,
+      "acc_mixed_next": 96.045197740113,
+      "bg_gap": -0.3766478342749622,
+      "mn_bg_pred_rate": 0.18832391713747645
+    },
+    {
+      "class": "equine",
+      "acc_mixed_same": 97.18574108818011,
+      "acc_mixed_rand": 97.37335834896811,
+      "acc_mixed_next": 97.37335834896811,
+      "bg_gap": -0.18761726078800223,
+      "mn_bg_pred_rate": 1.5009380863039399
+    },
+    {
+      "class": "deer",
+      "acc_mixed_same": 96.97542533081285,
+      "acc_mixed_rand": 96.59735349716446,
+      "acc_mixed_next": 95.84120982986768,
+      "bg_gap": 0.3780718336483915,
+      "mn_bg_pred_rate": 0.1890359168241966
+    },
+    {
+      "class": "frog",
+      "acc_mixed_same": 95.84905660377359,
+      "acc_mixed_rand": 96.98113207547169,
+      "acc_mixed_next": 95.66037735849056,
+      "bg_gap": -1.1320754716981014,
+      "mn_bg_pred_rate": 0.5660377358490566
+    },
+    {
+      "class": "bird",
+      "acc_mixed_same": 98.68667917448406,
+      "acc_mixed_rand": 97.5609756097561,
+      "acc_mixed_next": 97.37335834896811,
+      "bg_gap": 1.1257035647279565,
+      "mn_bg_pred_rate": 0.37523452157598497
+    }
+  ]
+}

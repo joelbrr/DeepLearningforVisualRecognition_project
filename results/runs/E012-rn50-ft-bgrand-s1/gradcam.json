@@ -1,0 +1,20 @@
+{
+  "checkpoint": "/kaggle/input/notebooks/joeelbr/notebook769ab48c54/repo/results/runs/E012-rn50-ft-bgrand-s1/final.pt",
+  "random_init": false,
+  "layer": "layer4",
+  "target": "correct class",
+  "summary": {
+    "mixed_rand": {
+      "mask_energy": 63.84830838374265,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    },
+    "original": {
+      "mask_energy": 65.47437703294165,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    }
+  }
+}
