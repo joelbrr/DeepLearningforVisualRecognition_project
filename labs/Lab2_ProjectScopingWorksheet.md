@@ -40,7 +40,7 @@ Explain the problem in plain language. Avoid model names for now.
 
 
 **Our problem:**
-We want to investigate whether an image classifier learns to classify an object based partly on its background instead of relying mainly on the object itself. The goal is to study how strongly the classifier depends on these background correlations and whether data augmentation can reduce this shortcut behavior.
+We want to investigate whether an image classifier learns to classify an object based partly on its background instead of relying mainly on the object itself. The goal is to study how strongly the classifier depends on these background correlations and whether data augmentation can reduce this shortcut behavior. 
 
 ## 2. Why is this problem interesting or useful?
 
