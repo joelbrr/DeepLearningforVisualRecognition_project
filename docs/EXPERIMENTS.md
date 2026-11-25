@@ -46,6 +46,14 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E013-rn50-ft-noaug-erode4` | 3 | – | – | – | – | – | 96.4 ± 0.2 | 90.9 ± 0.2 | 91.5 ± 0.8 | **5.5 ± 0.2** | 53.5 ± 1.7 |
 | `E013-rn50-ft-bgrand-erode4` | 3 | – | – | – | – | – | 97.0 ± 0.1 | 96.8 ± 0.3 | 96.6 ± 0.1 | **0.2 ± 0.2** | 28.5 ± 1.3 |
 
+**RIVAL10 — variants of our validation images (only for choosing settings, D-021)**
+
+| Condition | n | Original | Only-FG | No-FG | Only-BG-B | Only-BG-T | M-Same | M-Rand | M-Next | **BG-Gap** | M-Next → BG class<br>(% of errors) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `E014-rn50-ft-seg-w0.1-s0` | 1 | 99.4 | 95.1 | 50.1 | 44.1 | 40.0 | 97.4 | 92.5 | 93.8 | **5.0 [4.0, 6.1]** | 46.1 |
+| `E014-rn50-ft-seg-w1-s0` | 1 | 99.4 | 94.3 | 53.0 | 41.7 | 37.5 | 97.5 | 93.1 | 94.4 | **4.5 [3.5, 5.4]** | 53.4 |
+| `E014-rn50-ft-seg-w10-s0` | 1 | 98.9 | 94.4 | 48.3 | 36.1 | 36.1 | 96.8 | 91.5 | 93.3 | **5.3 [4.2, 6.5]** | 43.0 |
+
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
 | `E001-rn50-in1k-v1` | in9 | 2026-10-02 | `E001-rn50-in1k-v1` |  | Pretrained ResNet-50 (torchvision V1 = weights used by Xiao et al.), 1000->9 mapping, no fine-tuning |
@@ -81,6 +89,9 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E013-rn50-ft-bgrand-s0-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 0 | E012-rn50-ft-bgrand-s0 on Mixed images with object masks shrunk by 4 px (D-020) |
 | `E013-rn50-ft-bgrand-s1-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 1 | E012-rn50-ft-bgrand-s1 on Mixed images with object masks shrunk by 4 px (D-020) |
 | `E013-rn50-ft-bgrand-s2-erode4` | rival10 | 2026-11-18 | `E013-rn50-ft-bgrand-erode4` | 2 | E012-rn50-ft-bgrand-s2 on Mixed images with object masks shrunk by 4 px (D-020) |
+| `E014-rn50-ft-seg-w0.1-s0` | rival10-val | 2026-11-24 | `E014-rn50-ft-seg-w0.1-s0` | 0 | Weight search: seg, weight 0.1 (D-022), validation variants only |
+| `E014-rn50-ft-seg-w1-s0` | rival10-val | 2026-11-24 | `E014-rn50-ft-seg-w1-s0` | 0 | Weight search: seg, weight 1 (D-022), validation variants only |
+| `E014-rn50-ft-seg-w10-s0` | rival10-val | 2026-11-24 | `E014-rn50-ft-seg-w10-s0` | 0 | Weight search: seg, weight 10 (D-022), validation variants only |
 <!-- RESULTS:END -->
 
 ---
@@ -544,5 +555,24 @@ Compared with what we expected:
   - Original images 98.0% or more.
   - Grad-CAM: at least 3 points more of the map on the object than E007 (56.4%).
 - If the second output also lowers the BG-Gap below 3.0, our idea "knowing is not ignoring" is wrong.
+
+**Weight search** (2026-11-25, seed 0, validation variants only; D-021).
+
+Second output (E014), all three weights trained normally:
+
+| Weight | 0.1 | 1 | 10 |
+|---|---|---|---|
+| Validation photos (accuracy) | 99.4 | 99.4 | 98.9 |
+| **Validation BG-Gap** [95% CI] | **5.0** [4.0, 6.1] | **4.5** [3.5, 5.4] | **5.3** [4.2, 6.5] |
+| Only-BG-B | 44.1 | 41.7 | 36.1 |
+| Silhouette error (average guess: 0.39) | 0.09 | 0.07 | 0.06 |
+
+- The paired differences between weights are all within ±0.9 points, and every interval includes 0. The weight does not change the BG-Gap.
+- The second output does learn the silhouette: its error is 4–6 times smaller than always guessing the average share.
+- With the largest weight, background-only accuracy (Only-BG-B) falls (44 → 36), but the BG-Gap does not.
+- **Choice with the D-021 rule:** all three keep at least 97% accuracy. The lowest BG-Gap is weight 1 (4.5), but weights 0.1 and 10 are within 1 point of it, so the rule picks the smallest: **weight 0.1**.
+- We have no E007 reference on the validation variants: Kaggle did not find its weights. The comparison with E007 will be on the test set (3 seeds).
+
+Gradient penalty (E015): **the first search failed because of our code.** The model never changed during the 15 epochs: the loss stayed constant, training accuracy stayed at 13.7%, and the three weights gave exactly the same predictions. Cause: an extra ×1024 factor overflowed the GPU's 16-bit numbers, so every update was skipped. Laptop tests did not show it, because the laptop computes in 32 bits. Fix: factor removed, `--no-amp` option for full 32-bit training, and an alarm that stops a run when most updates in the first epoch are skipped. These runs were not recorded. The search is repeated.
 
 **Result.** Not run yet.

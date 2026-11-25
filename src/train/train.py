@@ -138,10 +138,10 @@ class BackgroundGradientLoss:
 
     def __call__(self, x, logits, mask):
         log_probs = F.log_softmax(logits.float(), dim=1).sum()
-        # Scaling by 1024 during this inner backward pass keeps small fp16 gradients
-        # (mixed precision) from rounding to zero; it is undone right after.
-        grad, = torch.autograd.grad(1024 * log_probs, x, create_graph=True)
-        background = (grad / 1024 * (1 - mask[:, None])) ** 2
+        # No extra scaling here: multiplying by 1024 overflowed fp16 on the GPU, so every
+        # update was skipped (first E015 search, 2026-11-25).
+        grad, = torch.autograd.grad(log_probs, x, create_graph=True)
+        background = (grad * (1 - mask[:, None])) ** 2
         return self.weight * background.sum(dim=(1, 2, 3)).mean()
 
 
@@ -168,20 +168,21 @@ def seed_everything(seed):
     torch.cuda.manual_seed_all(seed)
 
 
-def run_epoch(model, loader, device, optimizer=None, scaler=None, mask_loss=None, clip_grad=0):
-    """One pass over `loader`; trains if an optimizer is given. Returns (mean loss, accuracy %).
+def run_epoch(model, loader, device, optimizer=None, scaler=None, mask_loss=None, clip_grad=0, amp=True):
+    """One pass over `loader`; trains if an optimizer is given.
+    Returns (mean loss, accuracy %, updates skipped because of inf/NaN gradients).
     With `mask_loss`, the training loader also gives masks and the loss adds the mask term."""
     training = optimizer is not None
     model.train(training)
     loss_fn = nn.CrossEntropyLoss()
-    total, correct, loss_sum = 0, 0, 0.0
+    total, correct, loss_sum, skipped = 0, 0, 0.0, 0
     with torch.set_grad_enabled(training):
         for batch in loader:
             x, y = batch[0].to(device, non_blocking=True), batch[1].to(device, non_blocking=True)
             use_mask = training and mask_loss is not None
             if use_mask and mask_loss.needs_input_grad:
                 x.requires_grad_(True)
-            with torch.autocast(device_type=device, enabled=device == 'cuda'):
+            with torch.autocast(device_type=device, enabled=amp and device == 'cuda'):
                 logits = model(x)
                 loss = loss_fn(logits, y)
                 if use_mask:
@@ -192,12 +193,14 @@ def run_epoch(model, loader, device, optimizer=None, scaler=None, mask_loss=None
                 if clip_grad:
                     scaler.unscale_(optimizer)
                     nn.utils.clip_grad_norm_(model.parameters(), clip_grad)
+                scale = scaler.get_scale()
                 scaler.step(optimizer)
                 scaler.update()
+                skipped += scaler.get_scale() < scale  # the scaler only lowers its scale after a skipped update
             total += len(y)
             correct += (logits.argmax(1) == y).sum().item()
             loss_sum += loss.item() * len(y)
-    return loss_sum / total, 100 * correct / total
+    return loss_sum / total, 100 * correct / total, skipped
 
 
 def main():
@@ -216,6 +219,7 @@ def main():
     ap.add_argument('--clip-grad', type=float, help='clip the gradient norm; default 10 with --mask-loss, else off')
     ap.add_argument('--eval-dataset', choices=['rival10', 'rival10-val'], default='rival10',
                     help="'rival10-val': evaluate the variants of our validation images, not the test (D-021)")
+    ap.add_argument('--no-amp', action='store_true', help='train in full 32-bit precision (slower)')
     ap.add_argument('--arch', default='resnet50')
     ap.add_argument('--weights', default='IMAGENET1K_V1')
     ap.add_argument('--epochs', type=int, default=15)
@@ -260,16 +264,23 @@ def main():
                  else BackgroundGradientLoss(args.mask_weight) if args.mask_loss == 'rrr' else None)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
-    scaler = torch.amp.GradScaler(enabled=device == 'cuda')
+    amp = device == 'cuda' and not args.no_amp
+    scaler = torch.amp.GradScaler(enabled=amp)
 
     epochs, preds = [], None
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
-        train_loss, train_acc = run_epoch(model, train_loader, device, optimizer, scaler, mask_loss, args.clip_grad)
-        val_loss, val_acc = run_epoch(model, val_loader, device)
+        train_loss, train_acc, skipped = run_epoch(model, train_loader, device, optimizer, scaler, mask_loss,
+                                                   args.clip_grad, amp)
+        val_loss, val_acc, _ = run_epoch(model, val_loader, device, amp=amp)
+        if epoch == 1 and skipped > len(train_loader) / 2:
+            raise RuntimeError(f'{skipped} of {len(train_loader)} updates were skipped (inf/NaN gradients): '
+                               'the model is not learning. Try --no-amp.')
         scheduler.step()
         row = {'epoch': epoch, 'lr': scheduler.get_last_lr()[0], 'train_loss': train_loss, 'train_acc': train_acc,
-               'val_loss': val_loss, 'val_acc': val_acc}
+               'val_loss': val_loss, 'val_acc': val_acc, 'skipped_updates': skipped}
+        if device == 'cuda':
+            row['gpu_memory_gb'] = torch.cuda.max_memory_allocated() / 1e9
         last = epoch == args.epochs
         if last or (args.test_every and epoch % args.test_every == 0):
             model.eval()
@@ -283,7 +294,8 @@ def main():
         pd.DataFrame(epochs).round(4).to_csv(out / 'epochs.csv', index=False)
         gap = row.get('test_bg_gap', row.get('valvar_bg_gap'))
         test_info = f", {args.eval_dataset} BG-Gap {gap:.1f}" if gap is not None else ''
-        print(f'epoch {epoch:2d}: train {train_acc:.1f}%, val {val_acc:.1f}%{test_info} ({row["seconds"]:.0f}s)', flush=True)
+        skip_info = f', {skipped} updates skipped' if skipped else ''
+        print(f'epoch {epoch:2d}: train {train_acc:.1f}%, val {val_acc:.1f}%{test_info}{skip_info} ({row["seconds"]:.0f}s)', flush=True)
 
     if args.mask_loss == 'seg':
         val_masks = DataLoader(RIVAL10ImagesWithMask(val_rows, args.raw_root, make_transform('none')),
