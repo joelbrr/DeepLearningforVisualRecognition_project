@@ -113,7 +113,6 @@ class RIVAL10ImagesWithMask(RIVAL10Images):
 class SegmentationLoss:
     """Second output (D-022): a small head on the last block predicts, for each of its 7 x 7
     cells, the share of the cell covered by the object. The classifier is unchanged."""
-    needs_input_grad = False
 
     def __init__(self, model, weight):
         device = next(model.parameters()).device
@@ -130,35 +129,42 @@ class SegmentationLoss:
 
 class BackgroundGradientLoss:
     """Penalty (D-022; Ross et al., 2017, "Right for the Right Reasons"): squared input
-    gradients of the summed log-probabilities, on background pixels only."""
-    needs_input_grad = True
+    gradients of the summed log-probabilities, on background pixels only.
 
-    def __init__(self, weight):
-        self.weight = weight
+    It runs its own forward pass in full 32-bit precision on the first `n` images of the
+    batch. On the GPU's 16-bit numbers this second-order computation overflowed, so most
+    updates were skipped (E015 search, 2026-11-25); 32 bits on the whole batch was too slow.
+    The classification loss still uses the whole batch in mixed precision."""
+
+    def __init__(self, model, weight, n=16):
+        self.model, self.weight, self.n = model, weight, n
 
     def __call__(self, x, logits, mask):
-        log_probs = F.log_softmax(logits.float(), dim=1).sum()
-        # No extra scaling here: multiplying by 1024 overflowed fp16 on the GPU, so every
-        # update was skipped (first E015 search, 2026-11-25).
-        grad, = torch.autograd.grad(log_probs, x, create_graph=True)
-        background = (grad * (1 - mask[:, None])) ** 2
+        x = x[:self.n].detach().float().requires_grad_(True)
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            log_probs = F.log_softmax(self.model(x), dim=1).sum()
+            grad, = torch.autograd.grad(log_probs, x, create_graph=True)
+        background = (grad * (1 - mask[:self.n, None])) ** 2
         return self.weight * background.sum(dim=(1, 2, 3)).mean()
 
 
 @torch.no_grad()
 def silhouette_quality(model, seg, loader, device):
     """How well the second output draws the silhouette (D-022): mean absolute error of the
-    7 x 7 object shares, next to the error of always guessing the average share."""
+    7 x 7 object shares, next to the error of always guessing the average share.
+    Also returns the 7 x 7 drawings themselves (one per image, in loader order)."""
     model.eval()
-    errors, targets = [], []
+    errors, targets, preds = [], [], []
     for x, _, mask in loader:
         model(x.to(device))
         pred = torch.sigmoid(model.seg_head(seg.features)[:, 0].float()).cpu()
         target = F.adaptive_avg_pool2d(mask[:, None], pred.shape[-2:])[:, 0]
         errors.append((pred - target).abs().flatten(1).mean(1))
         targets.append(target)
+        preds.append(pred)
     targets = torch.cat(targets)
-    return {'mae': float(torch.cat(errors).mean()), 'mae_average_guess': float((targets - targets.mean()).abs().mean())}
+    quality = {'mae': float(torch.cat(errors).mean()), 'mae_average_guess': float((targets - targets.mean()).abs().mean())}
+    return quality, torch.cat(preds).numpy()
 
 
 def seed_everything(seed):
@@ -180,8 +186,6 @@ def run_epoch(model, loader, device, optimizer=None, scaler=None, mask_loss=None
         for batch in loader:
             x, y = batch[0].to(device, non_blocking=True), batch[1].to(device, non_blocking=True)
             use_mask = training and mask_loss is not None
-            if use_mask and mask_loss.needs_input_grad:
-                x.requires_grad_(True)
             with torch.autocast(device_type=device, enabled=amp and device == 'cuda'):
                 logits = model(x)
                 loss = loss_fn(logits, y)
@@ -261,7 +265,7 @@ def main():
 
     model = build_model(args.arch, args.weights, num_classes=len(CLASSES)).to(device)
     mask_loss = (SegmentationLoss(model, args.mask_weight) if args.mask_loss == 'seg'
-                 else BackgroundGradientLoss(args.mask_weight) if args.mask_loss == 'rrr' else None)
+                 else BackgroundGradientLoss(model, args.mask_weight) if args.mask_loss == 'rrr' else None)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     amp = device == 'cuda' and not args.no_amp
@@ -300,8 +304,11 @@ def main():
     if args.mask_loss == 'seg':
         val_masks = DataLoader(RIVAL10ImagesWithMask(val_rows, args.raw_root, make_transform('none')),
                                batch_size=2 * args.batch_size, num_workers=args.workers)
-        quality = silhouette_quality(model, mask_loss, val_masks, device)
+        quality, drawings = silhouette_quality(model, mask_loss, val_masks, device)
         (out / 'silhouette.json').write_text(json.dumps(quality, indent=2))
+        # The drawings only (no photos), for figures (src.eval.figure_silhouette)
+        np.savez_compressed(out / 'silhouette.npz', pred=drawings.astype(np.float16),
+                            image_id=val_rows['image_id'].to_numpy().astype(str))
         print(f"silhouette on validation: error {quality['mae']:.3f} (average guess {quality['mae_average_guess']:.3f})")
     # The classifier alone (a plain ResNet), so every evaluation tool can load it
     classifier = {k: v for k, v in model.state_dict().items() if not k.startswith('seg_head.')}

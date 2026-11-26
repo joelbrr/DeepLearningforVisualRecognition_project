@@ -159,6 +159,7 @@ This file lists the choices made in the project and the reason for each one. Res
 
 **Why:** E012 uses the masks in the **data**. These use them in the **architecture** and in the **objective**. Comparing the three shows where the mask has to act to remove background reliance, and at what cost.
 **Cost:** the penalty needs a second backward pass, so it trains about 3 times slower.
+**Change before the final penalty runs (2026-11-25):** on the GPU, the penalty overflowed the 16-bit numbers used for speed, and more than half of the updates were skipped (a code alarm now stops such runs). Full 32-bit training on the whole batch would take about 6 hours per run. So the penalty is now computed in 32 bits on 16 of the 64 images of each batch; the classification loss still uses all 64. On the laptop, the penalty on 16 images has the same size as on all 64 (0.24 vs 0.26), so the weights to try stay 0.1, 1 and 10.
 
 ---
 
