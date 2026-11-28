@@ -387,7 +387,9 @@ on Kaggle, with GrabCut masks).
 - [x] Phase 3: E012 = random backgrounds on all training images (D-019, Iteration 7) — done 2026-11-18: BG-Gap 4.2 → 0.1 (all seeds, all classes), Only-BG-B 41.8 → 12.4; cost −1.5 on original photos (small objects)
 - [x] Iteration 8 (Grad-CAM, E013, 2026-11-24): map share on the object E007 56.4% → E012 65.6% (area 37.4%); E012 does not use the border, E007 does (BG-Gap 4.2 → 5.5 with shrunk masks). Pending: Grad-CAM of E008/E010/E011 (weights not found on Kaggle)
 - [x] Iteration 9, E014 (second output, 2026-11-26): silhouette learned (error 0.086 vs 0.39) but BG-Gap 4.2 → 4.0 (paired −0.2 [−0.5, +0.2]), Only-BG-B 41.4, Grad-CAM 56.0: no effect. Knowing is not ignoring
-- [ ] Iteration 9, E015 (gradient penalty): weight search on validation, then 3 seeds
+- [x] Iteration 9, E015 (gradient penalty, weight 0.1, 3 seeds) done 2026-11-28: BG-Gap 4.2 → 4.9 (paired +0.7 [0.0, +1.3]), original −2.4, Only-BG-B 41.8 → 20.2 but mostly a "ship" default (Only-BG-T still 32.6), Grad-CAM a fixed blob. Explanation (squared-gradient penalty ignores spread-out clues like colour) only partly supported. Seed 0 not bit-identical to the search run. Phase B conclusion: only changing the data (E012) removes the BG-Gap
+- [ ] Extra C: does the model still "know" the background class inside the network, even if it does not use it? (probe on features; cheap)
+- [ ] Extra D (Iteration 10, D-023): trade-off curve, random backgrounds on 25% (E016) and 50% (E017) of training loads, 3 seeds each. Predictions written 2026-11-27; code ready (`--background-prob`). Next: run on Kaggle when a slot frees
 - [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)

@@ -1,0 +1,20 @@
+{
+  "checkpoint": "results/runs/E015-rn50-ft-rrr-s1/final.pt",
+  "random_init": false,
+  "layer": "layer4",
+  "target": "correct class",
+  "summary": {
+    "mixed_rand": {
+      "mask_energy": 58.235045745705804,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    },
+    "original": {
+      "mask_energy": 56.72470263282198,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    }
+  }
+}

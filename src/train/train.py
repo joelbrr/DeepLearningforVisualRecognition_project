@@ -18,6 +18,9 @@
   training diverge in our tests.
 - --eval-dataset rival10-val evaluates the variants of our validation images instead
   of the test variants, for choosing settings without the test set (D-021).
+- --background random pastes training objects on random backgrounds (D-019). With
+  --background-prob p < 1, each load gets a random background only with probability p,
+  otherwise the real photo (D-023).
 """
 import argparse
 import json
@@ -79,10 +82,13 @@ class RIVAL10Images(Dataset):
 class RandomBackgroundImages(RIVAL10Images):
     """Background randomisation (D-019): every object is pasted on the background of a
     random training image, drawn anew each time. Backgrounds are built as in the test
-    variants (tiled strip, only from images whose strip is at least 5% of the image side)."""
+    variants (tiled strip, only from images whose strip is at least 5% of the image side).
+    With prob < 1 (D-023), each load gets a random background only with that probability;
+    otherwise the real photo is used."""
 
-    def __init__(self, rows, root, transform):
+    def __init__(self, rows, root, transform, prob=1.0):
         super().__init__(rows, root, transform)
+        self.prob = prob
         self.masks = [Path(root) / 'train' / 'entire_object_masks' / p.name for p in self.paths]
         self.pool = [i for i, m in enumerate(self.masks) if largest_strip(load_mask(m))[2] >= 0.05]
 
@@ -90,6 +96,9 @@ class RandomBackgroundImages(RIVAL10Images):
         return np.array(Image.open(self.paths[i]).convert('RGB')), load_mask(self.masks[i])
 
     def __getitem__(self, i):
+        # With prob 1 nothing extra is drawn, so E012 runs stay exactly as before
+        if self.prob < 1 and torch.rand(1).item() >= self.prob:
+            return super().__getitem__(i)
         img, mask = self.load(i)
         j = i
         while j == i:
@@ -217,6 +226,8 @@ def main():
     ap.add_argument('--aug', default='none')
     ap.add_argument('--background', choices=['original', 'random'], default='original',
                     help="'random' pastes every training object on a random background (D-019)")
+    ap.add_argument('--background-prob', type=float, default=1.0,
+                    help='with --background random: probability that a load gets a random background (D-023)')
     ap.add_argument('--mask-loss', choices=['none', 'seg', 'rrr'], default='none',
                     help="use the training masks in the loss (D-022): 'seg' second output, 'rrr' gradient penalty")
     ap.add_argument('--mask-weight', type=float, default=1.0, help='weight of the mask term')
@@ -242,6 +253,8 @@ def main():
         args.clip_grad = 10.0 if args.mask_loss != 'none' else 0.0
     assert args.mask_loss == 'none' or (args.aug == 'none' and args.background == 'original'), \
         'mask losses are tested on their own: no augmentation, original backgrounds'
+    assert 0 < args.background_prob <= 1 and (args.background == 'random' or args.background_prob == 1), \
+        '--background-prob must be in (0, 1] and needs --background random'
 
     seed_everything(args.seed)
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -254,10 +267,13 @@ def main():
         train_rows = train_rows.sample(frac=args.subset, random_state=args.seed)
     val_rows = split[split['split'] == 'val']
     g = torch.Generator().manual_seed(args.seed)
-    train_images = (RandomBackgroundImages if args.background == 'random'
-                    else RIVAL10ImagesWithMask if args.mask_loss != 'none' else RIVAL10Images)
-    train_loader = DataLoader(train_images(train_rows, args.raw_root, make_transform(args.aug)),
-                              batch_size=args.batch_size, shuffle=True, generator=g,
+    transform = make_transform(args.aug)
+    if args.background == 'random':
+        train_images = RandomBackgroundImages(train_rows, args.raw_root, transform, args.background_prob)
+    else:
+        train_images = (RIVAL10ImagesWithMask if args.mask_loss != 'none' else RIVAL10Images)(
+            train_rows, args.raw_root, transform)
+    train_loader = DataLoader(train_images, batch_size=args.batch_size, shuffle=True, generator=g,
                               num_workers=args.workers, pin_memory=device == 'cuda', drop_last=True)
     val_loader = DataLoader(RIVAL10Images(val_rows, args.raw_root, make_transform('none')),
                             batch_size=2 * args.batch_size, num_workers=args.workers)
@@ -318,7 +334,8 @@ def main():
         'condition': args.condition or args.run_id, 'description': args.description,
         'arch': args.arch, 'init_weights': args.weights, 'head': f'{len(CLASSES)}-way',
         'train_data': f'RIVAL10 train split ({len(train_rows)} images)', 'train_aug': args.aug,
-        'intervention': ('random_background' if args.background == 'random'
+        'intervention': ('random_background' + (f' (p={args.background_prob:g})' if args.background_prob < 1 else '')
+                         if args.background == 'random'
                          else f'mask_{args.mask_loss} (weight {args.mask_weight:g}, clip {args.clip_grad:g})'
                          if args.mask_loss != 'none' else ''),
         'seed': args.seed, 'epochs': args.epochs,

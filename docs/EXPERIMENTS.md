@@ -46,6 +46,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E013-rn50-ft-noaug-erode4` | 3 | – | – | – | – | – | 96.4 ± 0.2 | 90.9 ± 0.2 | 91.5 ± 0.8 | **5.5 ± 0.2** | 53.5 ± 1.7 |
 | `E013-rn50-ft-bgrand-erode4` | 3 | – | – | – | – | – | 97.0 ± 0.1 | 96.8 ± 0.3 | 96.6 ± 0.1 | **0.2 ± 0.2** | 28.5 ± 1.3 |
 | `E014-rn50-ft-seg` | 3 | 99.2 ± 0.0 | 94.9 ± 0.5 | 53.8 ± 3.8 | 41.4 ± 4.1 | 41.1 ± 0.5 | 97.4 ± 0.3 | 93.3 ± 0.3 | 93.8 ± 0.5 | **4.0 ± 0.3** | 59.3 ± 3.7 |
+| `E015-rn50-ft-rrr` | 3 | 96.6 ± 0.1 | 88.1 ± 0.5 | 33.4 ± 1.2 | 20.2 ± 1.2 | 32.6 ± 0.2 | 94.0 ± 0.0 | 89.2 ± 0.5 | 89.4 ± 0.1 | **4.9 ± 0.5** | 40.9 ± 2.4 |
 
 **RIVAL10 — variants of our validation images (only for choosing settings, D-021)**
 
@@ -54,6 +55,9 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E014-rn50-ft-seg-w0.1-s0` | 1 | 99.4 | 95.1 | 50.1 | 44.1 | 40.0 | 97.4 | 92.5 | 93.8 | **5.0 [4.0, 6.1]** | 46.1 |
 | `E014-rn50-ft-seg-w1-s0` | 1 | 99.4 | 94.3 | 53.0 | 41.7 | 37.5 | 97.5 | 93.1 | 94.4 | **4.5 [3.5, 5.4]** | 53.4 |
 | `E014-rn50-ft-seg-w10-s0` | 1 | 98.9 | 94.4 | 48.3 | 36.1 | 36.1 | 96.8 | 91.5 | 93.3 | **5.3 [4.2, 6.5]** | 43.0 |
+| `E015-rn50-ft-rrr-w0.1-s0` | 1 | 96.5 | 89.0 | 31.5 | 19.0 | 33.4 | 93.8 | 88.0 | 89.3 | **5.8 [4.5, 7.1]** | 35.4 |
+| `E015-rn50-ft-rrr-w1-s0` | 1 | 95.3 | 85.3 | 31.2 | 15.7 | 32.0 | 92.0 | 84.8 | 86.1 | **7.2 [5.6, 8.6]** | 35.4 |
+| `E015-rn50-ft-rrr-w10-s0` | 1 | 93.7 | 80.0 | 32.0 | 15.9 | 31.6 | 89.0 | 80.8 | 82.5 | **8.3 [6.7, 9.9]** | 36.8 |
 
 | Run | Dataset | Date | Condition | Seed | Description |
 |---|---|---|---|---|---|
@@ -96,6 +100,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E014-rn50-ft-seg-s0` | rival10 | 2026-11-25 | `E014-rn50-ft-seg` | 0 | ResNet-50 V1 fine-tuned on RIVAL10 with a second output that draws the silhouette (weight 0.1, D-022) |
 | `E014-rn50-ft-seg-s1` | rival10 | 2026-11-25 | `E014-rn50-ft-seg` | 1 | ResNet-50 V1 fine-tuned on RIVAL10 with a second output that draws the silhouette (weight 0.1, D-022) |
 | `E014-rn50-ft-seg-s2` | rival10 | 2026-11-25 | `E014-rn50-ft-seg` | 2 | ResNet-50 V1 fine-tuned on RIVAL10 with a second output that draws the silhouette (weight 0.1, D-022) |
+| `E015-rn50-ft-rrr-w0.1-s0` | rival10-val | 2026-11-26 | `E015-rn50-ft-rrr-w0.1-s0` | 0 | Weight search: rrr, weight 0.1 (D-022), validation variants only |
+| `E015-rn50-ft-rrr-w1-s0` | rival10-val | 2026-11-26 | `E015-rn50-ft-rrr-w1-s0` | 0 | Weight search: rrr, weight 1 (D-022), validation variants only |
+| `E015-rn50-ft-rrr-w10-s0` | rival10-val | 2026-11-27 | `E015-rn50-ft-rrr-w10-s0` | 0 | Weight search: rrr, weight 10 (D-022), validation variants only |
+| `E015-rn50-ft-rrr-s0` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 0 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
+| `E015-rn50-ft-rrr-s1` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 1 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
+| `E015-rn50-ft-rrr-s2` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 2 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
 <!-- RESULTS:END -->
 
 ---
@@ -537,7 +547,7 @@ Compared with what we expected:
 - **E007 does use it**, so the normal BG-Gap underestimates the baseline's reliance on the background. Without the border it is 5.5 instead of 4.2, and E012's improvement is even larger (about −5.3 instead of −4.1).
 - **Limit:** Grad-CAM for the correct class cannot show what misleads a model. Maps for the predicted (wrong) class would show that.
 
-### Iteration 9 — Masks in the architecture or in the objective? (E014 second output: done; E015 gradient penalty: running)
+### Iteration 9 — Masks in the architecture or in the objective? (E014 second output, E015 gradient penalty; 3 seeds each)
 
 **Question.** E012 used the masks to change the training **data** and removed the BG-Gap. Do the masks also work when used in the **architecture** (a second output that draws the object's silhouette) or in the **objective** (a penalty when the decision depends on background pixels)? Both train on the normal photos, so the model cannot just get used to pasted images (D-022).
 
@@ -581,6 +591,39 @@ Gradient penalty (E015): **the first search failed because of our code.** The mo
 
 Second try (2026-11-25): without the ×1024 factor, 166 of 296 updates in the first epoch were still skipped, so the alarm stopped the run. The automatic retry in full 32 bits started, but it would take about 18 hours for the three weights, more than a Kaggle session allows. The penalty now runs in 32 bits on 16 images per batch (D-022).
 
+Third try (2026-11-27): the fix works. No update was skipped in any epoch. One epoch takes 5.6 minutes (E014: 1.4) and 6.0 GB of GPU memory.
+
+| Weight | 0.1 | 1 | 10 | *E014, weight 0.1* |
+|---|---|---|---|---|
+| Validation photos (accuracy) | 96.5 | 95.3 | 93.7 | *99.4* |
+| Only-FG | 89.0 | 85.3 | 80.0 | *95.1* |
+| Only-BG-B | 19.0 | 15.7 | 15.9 | *44.1* |
+| **Validation BG-Gap** [95% CI] | **5.8** [4.5, 7.1] | **7.2** [5.6, 8.6] | **8.3** [6.7, 9.9] | *5.0 [4.0, 6.1]* |
+
+E014 is shown for reference: on the test set it behaves like E007 (see below), and we have no E007 run on the validation variants.
+
+- The penalty changes the model a lot, but not as we expected:
+  - It can no longer guess the class from the background alone: Only-BG-B 44 → 19, No-FG 50 → 31.
+  - But a background of another class misleads it at least as much as before. The BG-Gap does not go down (5.8 vs 5.0), and it grows with the weight.
+  - It recognises objects worse: −2.8 points on photos, −6.1 on Only-FG.
+- **No weight passes the D-021 rule** (at least 97% on validation photos), and the rule did not say what to do then. Weight 0.1 is the best on every measure: most accurate, lowest BG-Gap, smallest weight. Decided (D-021, 2026-11-27): take weight 0.1 to the test set and report that it misses the accuracy bar.
+
+**Looking closer** (chosen after seeing the result; E015 − E014, both weight 0.1, seed 0: same start, same batches; script: `python -m src.eval.iteration9_analysis search`):
+- Paired differences: photos −2.8 [−3.6, −2.1], Only-FG −6.1 [−7.3, −4.9], No-FG −18.6 [−21.0, −16.2], Only-BG-B −25.2 [−27.4, −22.9], BG-Gap +0.8 [−0.5, +2.1].
+- Is the BG-Gap higher only because E015 recognises objects worse? We kept the 1,834 objects that both models get right on Only-FG and on the photo. There, the BG-Gap is still higher: 3.7 vs 2.5, difference +1.2 [+0.1, +2.3].
+- On Mixed-Rand, E015 predicts the background's class on 3.4% of images (E014: 3.0%). Most of its extra errors are other mistakes: only 26% of its errors follow the background (E014: 37%).
+
+Compared with what we expected (validation, one seed; the test runs are still to come):
+- ✗ BG-Gap between 0.5 and 3.0: 5.8.
+- ✓ Only-BG-B below 35%: 19.0.
+- ✗ Original images 98.0% or more: 96.5.
+- ? Grad-CAM: needs the test runs.
+
+Possible reasons (not tested):
+1. **The penalty is local.** It asks that *small* changes to background pixels do not change the output, around each training photo. Replacing the whole background is a big change, outside what the penalty checks. Not reacting to small changes is not the same as ignoring the background.
+2. **The masks are coarse.** The penalty only covers pixels outside the mask, and RIVAL10 masks include a band of background around the object. The model can still use that band. No-FG and Only-BG-B black out the band too, which may be why they drop so much. (This does not explain the BG-Gap: in Mixed images the band travels with the object.)
+3. A side effect: the penalty's extra pass (16 images, training mode) also updates the BatchNorm statistics. We think this is minor, but it is a difference from E007.
+
 **Result: second output (E014)** (2026-11-26, weight 0.1, 3 seeds; script: `src/eval/iteration9_analysis.py`).
 
 | | E007 (no masks) | **E014 (second output)** | E012 (random backgrounds) |
@@ -610,10 +653,98 @@ Compared with what we expected:
 - So **the second output changes the model less than changing the seed does.**
 - Per class, the BG-Gap changes are small and go both ways. One exception: ship (5.9 → 9.4; all three E014 seeds are above the highest E007 seed). It is one class out of ten, so it may be chance. Per-class Only-BG-B varies too much between seeds to read (deer in E007: 79, 51, 35).
 
+**What the silhouettes look like** (2026-11-27; script: `src/eval/figure_silhouette.py`; the figure has RIVAL10 photos, so it stays in `figures/local/`).
+- The first runs did not save the drawings, so we trained seed 0 again with the same settings (`E014-rn50-ft-seg-s0-rerun`). It gives exactly the same predictions on all 41,708 test images and the same silhouette error, so the figure shows the model analysed above. The rerun is not recorded as a new run.
+- Images are chosen by a fixed rule: the image closest to the 10th, 50th, 90th and 99th percentile of the error, among objects covering 15–70% of the image.
+- Good and typical cases (error 0.04 and 0.08): the drawing has the right shape and position, only blurred at the edges (the grid has just 7 × 7 cells of 32 × 32 pixels).
+- Poor case (0.14): a herd of deer; the drawing fills the gaps between the animals.
+- Among the worst (0.27): a zebra's head inside a car; the drawing spreads over the car door. Unusual scenes are where it fails.
+- The error grows with object size (0.065 for objects under 15% of the image, 0.115 above 70%). This is partly the measure: small objects leave many cells that are easy to get right (all background).
+
 **Conclusion (E014).**
 - The network learns where the object is, but it uses the background just as much as E007. **Knowing where the object is does not make the classifier ignore the background.**
 - Why: the second output only asks that the features *contain* the object's location. The classifier still averages all 49 cells of the 7×7 map, background cells included. Nothing in the loss says which cells the decision may use.
 - A likely extra reason (not tested): the features already knew where the object is before. E007's Grad-CAM is already mostly on the object (56% vs 37% area). So the extra task is easy and barely changes the network.
 - For phase B: using the masks as an extra target is not enough. The masks must change what the decision depends on: through the data (E012) or through the loss (E015). This makes E015 the key comparison.
 
-**Result: gradient penalty (E015).** Not run yet.
+**Result: gradient penalty (E015)** (2026-11-28, weight 0.1, 3 seeds; script: `src/eval/iteration9_analysis.py`, and `... closer` for the checks below).
+
+| | E007 (no masks) | E014 (second output) | **E015 (penalty)** | E012 (random backgrounds) |
+|---|---|---|---|---|
+| Original images | 99.0 ± 0.0 | 99.2 ± 0.0 | **96.6 ± 0.1** | 97.5 ± 0.2 |
+| Only-FG | 93.9 ± 1.2 | 94.9 ± 0.5 | **88.1 ± 0.5** | 98.4 ± 0.1 |
+| Only-BG-B (box blacked out) | 41.8 ± 2.3 | 41.4 ± 4.1 | **20.2 ± 1.2** | 12.4 ± 0.3 |
+| Only-BG-T (tiled background) | 41.4 ± 1.2 | 41.1 ± 0.5 | **32.6 ± 0.2** | 15.0 ± 1.5 |
+| Mixed-Rand | 93.2 ± 0.1 | 93.3 ± 0.3 | **89.2 ± 0.5** | 98.3 ± 0.2 |
+| **BG-Gap** | 4.2 ± 0.1 | 4.0 ± 0.3 | **4.9 ± 0.5** | 0.1 ± 0.1 |
+| Grad-CAM share on the object (area 37.4%) | 56.4 ± 0.3 | 56.0 ± 0.1 | **56.8 ± 0.2** | 65.6 ± 0.1 |
+
+- E015 − E007 in BG-Gap, same seed, same images: +0.9 [0.0, +1.7], +1.2 [+0.3, +2.0], +0.0 [−0.8, +0.8]. Average of the 3 seeds per image: **+0.7 [0.0, +1.3]**.
+- E015 − E007 on original images: −2.4, −2.4, −2.3 (all intervals below 0). E015 also misses the 97% bar on the test set.
+- The test agrees with the validation search (there: BG-Gap +0.8 against E014).
+- **Not exactly repeatable.** Seed 0 should have repeated the search run with weight 0.1, but it differs from epoch 1 on (final validation 96.7 vs 96.6). The E014 rerun was identical. Possible causes: the penalty's second-order step is not exactly repeatable on the GPU, or the session got a different GPU (306 vs 338 s per epoch). Not checked. The 3 seeds agree closely, so the conclusions do not change.
+
+Compared with what we expected:
+- ✗ BG-Gap between 0.5 and 3.0: 4.9. It goes slightly up, not down.
+- ✓ Only-BG-B below 35%: 20.2. But this overstates the effect (see below).
+- ✗ Original images 98.0% or more: 96.6.
+- ✗ Grad-CAM at least 3 points above E007: +0.4.
+
+**Looking closer** (chosen after seeing the result):
+- **Weaker object recognition does not explain it.** On objects that both E007 and E015 recognise alone (right on Only-FG and Original), E015's BG-Gap is still higher: +0.7, +1.0, −0.1 points.
+- **It follows backgrounds of another class as often as E007.** On Mixed-Rand it names the background's class on 3.3% of images (E007 2.8%, E012 0.2%). Only the share of its errors falls (29% vs 39%), because it makes more errors of other kinds.
+- **Only-BG-B overstates the effect.**
+  - With the object's box blacked out, E015 answers "ship" on 42% of images (E007 10%, E012 76%). Like E012, it seems to answer "ship" by default when there is no object.
+  - On tiled backgrounds (Only-BG-T, no black box), its answers look like E007's, and it still gets the class right 32.6% of the time (E007 41.4, E012 15.0). So E015 can still read the background.
+  - The Only-BG-B drop is similar for small and large boxes (64 → 34 and 19 → 9), so it is not just a dark image.
+  - For E012 both tests agreed. For E015 they do not: background-only accuracy depends on how the object is removed.
+- **Per class, the BG-Gap rises where the background is large and even:** deer 10.2 → 12.6 and bird 4.8 → 7.1 (all three seeds above every E007 seed), plane 5.9 → 8.7 and ship 5.9 → 10.3 (most seeds). It falls for truck 2.5 → 1.1 and equine 2.9 → 1.4 (all seeds). On tiled backgrounds, E015 recognises deer (forest) and plane (sky) as well as E007.
+- **Grad-CAM: the maps barely depend on the image.**
+  - E015 draws almost the same blob on every image: each map is very similar to its average map (0.89; E007 0.75).
+  - Putting that average map on every image already gives 52.9% on the object, against 56.6% with its own maps (E007: 49.7 vs 56.3).
+  - This is why two E015 seeds have nearly the same maps (0.98).
+  - On Mixed-Rand, less of the map falls on the object than for E007 (58.3 vs 61.5).
+- During training, E015's test BG-Gap stays near 5 (epoch 3: 5.2, epoch 15: 4.9), while E007's falls from 5.5 to 4.2.
+
+**Why the penalty does not lower the BG-Gap (our explanation, partly tested).**
+- The penalty adds up the *squared* gradient of every background pixel. Suppose the model uses something spread over the whole background, like its overall colour (blue sky, green forest). Then each pixel matters only a little. For the average of N pixels, each gradient is 1/N, and the penalty is N × (1/N)² = 1/N, almost nothing. But Mixed-Rand changes all background pixels at once, so that use shows up in full.
+- So the penalty mainly removes *local* background clues (edges, small details), not *spread-out* ones (colour, overall texture).
+- What fits: the BG-Gap rises in classes with large even backgrounds (sky, water, forest), and tiled backgrounds, which keep colour and texture, are still read.
+- Direct check: if E015 uses background colour, its extra BG-Gap should be largest when the colour changes most between Mixed-Same and Mixed-Rand. E015 − E007 by colour change (thirds): small +0.3 [−0.8, +1.5], medium +0.6 [−0.6, +1.7], large +1.1 [−0.1, +2.3]. The trend goes the expected way, but every interval includes 0, so **not confirmed**. (E007's BG-Gap does not depend on the colour change: 4.0, 4.7, 3.9.)
+
+**Conclusion (E015).**
+- The gradient penalty does not reduce background reliance as the BG-Gap measures it (4.2 → 4.9). It costs 2.4 points on photos and 5.8 on Only-FG.
+- It does change the model: it guesses less often from a background with a black hole, and its Grad-CAM becomes a fixed blob. But a background of another class misleads it at least as much as before.
+- **Not reacting to small changes in background pixels is not the same as ignoring the background.**
+- Limits: one weight (0.1, chosen on validation and below the 97% bar); coarse masks; the extra pass also updates BatchNorm (see the search).
+
+**Conclusion of Iteration 9: where must the masks act?**
+
+| | Data (E012) | Architecture (E014) | Objective (E015) |
+|---|---|---|---|
+| BG-Gap (E007: 4.2) | 0.1 | 4.0 | 4.9 |
+| Original images vs E007 | −1.5 | +0.2 | −2.4 |
+
+- Only changing the data removed the BG-Gap.
+- E014 and E015 train on the same photos as E007, where the background still predicts the class. The extra loss terms did not stop the model from using that link. E012 is the only method that breaks the link in the data itself.
+- Iteration 10 (D-023) asks how much of the data must be changed.
+
+### Iteration 10 — How much random background is needed? (E016: 25%, E017: 50%; 3 seeds each)
+
+**Question.** E012 put a random background on 100% of training images. It removed the BG-Gap, but cost 1.5 points on photos. What happens with 25% or 50%? How do protection and cost change with the share *p*? (D-023)
+
+**Expected** (written before running, 2026-11-27; E007 (0%) / E012 (100%) in brackets):
+- **Main bet: "a little is enough."** Once the background sometimes misleads, the model stops trusting it when it sees the object.
+  - BG-Gap: **1.5 or less at 25%**, 1.0 or less at 50% (4.2 / 0.1).
+- **Only-BG-B falls less than the BG-Gap:** still 20% or more at 25% (41.8 / 12.4). With no object, the model may still use the background as a fallback.
+- **Cost:** original images 98.5% or more at 25% (99.0 / 97.5). The cost grows with p.
+- Also measured, from the same idea: small objects (smallest third) lose less than in E012 (98.5 → 95.4); Grad-CAM share on the object lies between E007 and E012 (56.4 / 65.6).
+
+**How we will read the result.**
+- BG-Gap of 2.5 or more at 25%: our bet is wrong. The effect is closer to "proportional": a straight line from 4.2 to 0.1 gives about 3.2 at 25% and 2.1 at 50%.
+- Low BG-Gap but high Only-BG-B: the model ignores the background when it sees the object, but can still read it. This links to extra C.
+- If 25% gives almost all the protection at almost no cost, it is a better recipe than 100%. Then we may try 10% (marked as chosen after seeing results).
+
+**Controls.** As E012: same model, settings, 15 epochs, seeds 0–2, no augmentation, same test images. Only p changes. With the same seed, E007, E012, E016 and E017 start from the same weights and see the same images in the same order. Test variants every 3 epochs; Grad-CAM at the end.
+
+**Result.** Not run yet.

@@ -143,6 +143,13 @@ This file lists the choices made in the project and the reason for each one. Res
 
 **Why:** choosing the weight by its test result would make it look better than it is.
 
+**If no weight passes the 97% bar (decided 2026-11-27: option a).** This happened with the penalty (E015: 96.5, 95.3 and 93.7%). The rule did not cover it.
+- Options:
+  - (a) take the most accurate weight to the test set and report that it misses the bar;
+  - (b) try smaller weights until one passes (about 3 more hours on Kaggle; smaller weights move the model back towards E007);
+  - (c) stop and report E015 from validation only (one seed, no Grad-CAM).
+- Decision: (a). Weight 0.1 is the most accurate, has the lowest BG-Gap and is the smallest, so the choice is clear. The test runs give 3 seeds and Grad-CAM, like the other methods.
+
 ### D-022 — Two more ways to use the masks: a second output and a gradient penalty
 **Decision:** two new interventions, each compared with E007. Same training photos (real backgrounds, nothing pasted), no augmentation. Masks are used only during training; the saved model is a normal ResNet-50.
 - **Second output ("seg"):** a small extra head on the last block of the ResNet (where the classifier also reads):
@@ -160,6 +167,22 @@ This file lists the choices made in the project and the reason for each one. Res
 **Why:** E012 uses the masks in the **data**. These use them in the **architecture** and in the **objective**. Comparing the three shows where the mask has to act to remove background reliance, and at what cost.
 **Cost:** the penalty needs a second backward pass, so it trains about 3 times slower.
 **Change before the final penalty runs (2026-11-25):** on the GPU, the penalty overflowed the 16-bit numbers used for speed, and more than half of the updates were skipped (a code alarm now stops such runs). Full 32-bit training on the whole batch would take about 6 hours per run. So the penalty is now computed in 32 bits on 16 of the 64 images of each batch; the classification loss still uses all 64. On the laptop, the penalty on 16 images has the same size as on all 64 (0.24 vs 0.26), so the weights to try stay 0.1, 1 and 10.
+
+### D-023 — Random backgrounds on part of the training images (extra D)
+**Decision (2026-11-27):**
+- Same as D-019, but each time a training image is loaded, it gets a random background only with probability *p* (`--background-prob`). Otherwise it is the real photo. The draw is new each time, so every image is seen sometimes with its own background and sometimes with another.
+- Two values: **p = 25% (E016) and 50% (E017)**, 3 seeds each. E007 (0%) and E012 (100%) are the two ends.
+- Everything else as E012: no augmentation, same backgrounds, same test variants (every 3 epochs), Grad-CAM at the end.
+- No search on validation: we do not choose a "best" p, we describe the whole curve. If the report recommends a value, it must say it was seen on the test set.
+- A 10% run only if 25% already gives almost all the effect. It would be marked as chosen after seeing results.
+
+**Options:**
+- Draw each time (chosen) or a fixed 25% of images that always get a random background. With a draw each time, the only change from E012 is how often. A fixed subset adds a second change: some images are never seen with their real background.
+- Which values: 25% and 50% split the gap between 0% and 100% with only 6 runs.
+
+**Why:**
+- E012 removes the BG-Gap but costs 1.5 points on photos, mostly on small objects. A middle value may keep most of the protection at a smaller cost.
+- It also sets how often the background tells the truth during training. A random background is of the right class about 1 time in 10. So the background matches the class in about 78% of loads at p = 25%, 55% at 50% and 10% at 100%. We see how background reliance depends on that (the idea of Waterbirds, inside RIVAL10).
 
 ---
 
