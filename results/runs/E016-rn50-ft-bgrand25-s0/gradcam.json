@@ -1,0 +1,20 @@
+{
+  "checkpoint": "results/runs/E016-rn50-ft-bgrand25-s0/final.pt",
+  "random_init": false,
+  "layer": "layer4",
+  "target": "correct class",
+  "summary": {
+    "mixed_rand": {
+      "mask_energy": 63.727746098742145,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    },
+    "original": {
+      "mask_energy": 61.6248016111509,
+      "object_area": 37.41888857725408,
+      "empty_maps": 0,
+      "n": 5283
+    }
+  }
+}

@@ -388,8 +388,8 @@ on Kaggle, with GrabCut masks).
 - [x] Iteration 8 (Grad-CAM, E013, 2026-11-24): map share on the object E007 56.4% → E012 65.6% (area 37.4%); E012 does not use the border, E007 does (BG-Gap 4.2 → 5.5 with shrunk masks). Pending: Grad-CAM of E008/E010/E011 (weights not found on Kaggle)
 - [x] Iteration 9, E014 (second output, 2026-11-26): silhouette learned (error 0.086 vs 0.39) but BG-Gap 4.2 → 4.0 (paired −0.2 [−0.5, +0.2]), Only-BG-B 41.4, Grad-CAM 56.0: no effect. Knowing is not ignoring
 - [x] Iteration 9, E015 (gradient penalty, weight 0.1, 3 seeds) done 2026-11-28: BG-Gap 4.2 → 4.9 (paired +0.7 [0.0, +1.3]), original −2.4, Only-BG-B 41.8 → 20.2 but mostly a "ship" default (Only-BG-T still 32.6), Grad-CAM a fixed blob. Explanation (squared-gradient penalty ignores spread-out clues like colour) only partly supported. Seed 0 not bit-identical to the search run. Phase B conclusion: only changing the data (E012) removes the BG-Gap
-- [ ] Extra C: does the model still "know" the background class inside the network, even if it does not use it? (probe on features; cheap)
-- [ ] Extra D (Iteration 10, D-023): trade-off curve, random backgrounds on 25% (E016) and 50% (E017) of training loads, 3 seeds each. Predictions written 2026-11-27; code ready (`--background-prob`). Next: run on Kaggle when a slot frees
+- [x] Extra D (Iteration 10, D-023) done 2026-11-29: random backgrounds on 25% (E016) / 50% (E017) of loads. BG-Gap 0.2 / 0.2 (as E012's 0.1) at original 98.6 / 98.6 (E012 97.5; small objects −0.5 vs −3.1). Only-BG-T falls gradually (41 → 27 → 23 → 15): ignores rather than forgets. Figure `figures/tradeoff.png` (`src/eval/figure_tradeoff.py`)
+- **Experiments closed 2026-11-29; now the report.** Not done (future work in the report): extra C (probe: forget vs ignore), 10% share, Grad-CAM of E008/E010/E011. Report figures: tradeoff.png (sure); Grad-CAM E007 vs E012 from Iteration 8 (E015 version `figures/local/gradcam_examples_e015.png` undecided)
 - [x] Seen/unseen check with the 197 ImageNet-val test images (D-011): small effect on our classes (<1 pp)
 
 **Open decisions** (tracked in `docs/DECISIONS.md`)

@@ -47,6 +47,8 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E013-rn50-ft-bgrand-erode4` | 3 | – | – | – | – | – | 97.0 ± 0.1 | 96.8 ± 0.3 | 96.6 ± 0.1 | **0.2 ± 0.2** | 28.5 ± 1.3 |
 | `E014-rn50-ft-seg` | 3 | 99.2 ± 0.0 | 94.9 ± 0.5 | 53.8 ± 3.8 | 41.4 ± 4.1 | 41.1 ± 0.5 | 97.4 ± 0.3 | 93.3 ± 0.3 | 93.8 ± 0.5 | **4.0 ± 0.3** | 59.3 ± 3.7 |
 | `E015-rn50-ft-rrr` | 3 | 96.6 ± 0.1 | 88.1 ± 0.5 | 33.4 ± 1.2 | 20.2 ± 1.2 | 32.6 ± 0.2 | 94.0 ± 0.0 | 89.2 ± 0.5 | 89.4 ± 0.1 | **4.9 ± 0.5** | 40.9 ± 2.4 |
+| `E016-rn50-ft-bgrand25` | 3 | 98.6 ± 0.0 | 98.1 ± 0.2 | 40.5 ± 0.6 | 24.8 ± 7.0 | 27.1 ± 1.7 | 98.4 ± 0.1 | 98.2 ± 0.1 | 98.0 ± 0.2 | **0.2 ± 0.1** | 38.3 ± 1.0 |
+| `E017-rn50-ft-bgrand50` | 3 | 98.6 ± 0.1 | 98.4 ± 0.1 | 38.4 ± 3.8 | 21.2 ± 2.0 | 23.3 ± 1.4 | 98.6 ± 0.1 | 98.4 ± 0.1 | 98.3 ± 0.2 | **0.2 ± 0.0** | 34.8 ± 5.2 |
 
 **RIVAL10 — variants of our validation images (only for choosing settings, D-021)**
 
@@ -106,6 +108,12 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | `E015-rn50-ft-rrr-s0` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 0 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
 | `E015-rn50-ft-rrr-s1` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 1 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
 | `E015-rn50-ft-rrr-s2` | rival10 | 2026-11-27 | `E015-rn50-ft-rrr` | 2 | ResNet-50 V1 fine-tuned on RIVAL10 with a penalty on background input gradients (weight 0.1, D-022) |
+| `E016-rn50-ft-bgrand25-s0` | rival10 | 2026-11-28 | `E016-rn50-ft-bgrand25` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.25 per training load (D-023) |
+| `E016-rn50-ft-bgrand25-s1` | rival10 | 2026-11-28 | `E016-rn50-ft-bgrand25` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.25 per training load (D-023) |
+| `E016-rn50-ft-bgrand25-s2` | rival10 | 2026-11-28 | `E016-rn50-ft-bgrand25` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.25 per training load (D-023) |
+| `E017-rn50-ft-bgrand50-s0` | rival10 | 2026-11-28 | `E017-rn50-ft-bgrand50` | 0 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.5 per training load (D-023) |
+| `E017-rn50-ft-bgrand50-s1` | rival10 | 2026-11-28 | `E017-rn50-ft-bgrand50` | 1 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.5 per training load (D-023) |
+| `E017-rn50-ft-bgrand50-s2` | rival10 | 2026-11-28 | `E017-rn50-ft-bgrand50` | 2 | ResNet-50 V1 fine-tuned on RIVAL10, random backgrounds with probability 0.5 per training load (D-023) |
 <!-- RESULTS:END -->
 
 ---
@@ -704,6 +712,7 @@ Compared with what we expected:
   - Putting that average map on every image already gives 52.9% on the object, against 56.6% with its own maps (E007: 49.7 vs 56.3).
   - This is why two E015 seeds have nearly the same maps (0.98).
   - On Mixed-Rand, less of the map falls on the object than for E007 (58.3 vs 61.5).
+  - It helps a little when the object is in the centre and hurts when it is far from it (share on the object: central third 62.5 vs 61.0 for E007; furthest 10% 38.2 vs 41.1). The plane in `figures/local/gradcam_examples_e015.png` (44% → 26%) is an extreme case of this.
 - During training, E015's test BG-Gap stays near 5 (epoch 3: 5.2, epoch 15: 4.9), while E007's falls from 5.5 to 4.2.
 
 **Why the penalty does not lower the BG-Gap (our explanation, partly tested).**
@@ -747,4 +756,46 @@ Compared with what we expected:
 
 **Controls.** As E012: same model, settings, 15 epochs, seeds 0–2, no augmentation, same test images. Only p changes. With the same seed, E007, E012, E016 and E017 start from the same weights and see the same images in the same order. Test variants every 3 epochs; Grad-CAM at the end.
 
-**Result.** Not run yet.
+**Result** (2026-11-29, 3 seeds, mean ± std; script: `src/eval/iteration10_analysis.py`; figure: `figures/tradeoff.png`).
+
+| Share of training loads with a random background | 0% (E007) | **25% (E016)** | **50% (E017)** | 100% (E012) |
+|---|---|---|---|---|
+| Original images | 99.0 ± 0.0 | **98.6 ± 0.0** | **98.6 ± 0.1** | 97.5 ± 0.2 |
+| Small objects (smallest third), original | 98.5 | 98.0 | 97.7 | 95.4 |
+| Only-FG | 93.9 ± 1.2 | 98.1 ± 0.2 | 98.4 ± 0.1 | 98.4 ± 0.1 |
+| Only-BG-B (box blacked out) | 41.8 ± 2.3 | 24.8 ± 7.0 | 21.2 ± 2.0 | 12.4 ± 0.3 |
+| Only-BG-T (tiled background) | 41.4 ± 1.2 | 27.1 ± 1.7 | 23.3 ± 1.4 | 15.0 ± 1.5 |
+| Mixed-Rand | 93.2 ± 0.1 | 98.2 ± 0.1 | 98.4 ± 0.1 | 98.3 ± 0.2 |
+| **BG-Gap** | 4.2 ± 0.1 | **0.2 ± 0.1** | **0.2 ± 0.0** | 0.1 ± 0.1 |
+| Grad-CAM share on the object | 56.4 ± 0.3 | 61.5 ± 0.3 | 62.8 ± 0.2 | 65.6 ± 0.1 |
+
+- BG-Gap, paired, average of the 3 seeds per image: E016 − E007 −4.0 [−4.5, −3.5]; E016 − E012 +0.1 [−0.1, +0.3]; E017 − E016 0.0 [−0.2, +0.2].
+- Original images: E016 − E007 −0.4, −0.3, −0.3 (all intervals below 0); E016 − E012 +1.2, +1.3, +1.0.
+- Small objects: E016 − E007 −0.5, −0.4, −0.8; E012 − E007 about −3.1 in every seed.
+
+Compared with what we expected:
+- ✓ **Main bet, "a little is enough":** BG-Gap 0.2 at 25% (expected 1.5 or less) and 0.2 at 50% (1.0 or less). At 25% it is already as low as E012.
+- ✓ Only-BG-B 20% or more at 25%: 24.8. But it varies a lot between seeds (see below).
+- ✓ Original images 98.5% or more at 25%: 98.6, just above.
+- ~ The cost grows with p: only from 50% to 100% (98.6, 98.6, 97.5). For small objects it grows at each step: 98.0, 97.7, 95.4.
+- ✓ Small objects lose less than in E012: −0.5 vs −3.1.
+- ✓ Grad-CAM between E007 and E012, and higher with p: 61.5, 62.8.
+
+**Looking closer** (chosen after seeing the result):
+- **The BG-Gap is gone at 25%, but the background can still be read.**
+  - Only-BG-T (no black box) falls step by step with p: 41.4 → 27.1 → 23.3 → 15.0. The BG-Gap does not: 4.2 → 0.2 → 0.2 → 0.1.
+  - So from 25% on, a background of another class no longer misleads the model when the object is there. Without an object, the model can still guess from the background, and this fades only slowly as p grows.
+  - The model seems to *ignore* the background when it sees the object, not to *forget* it. Extra C would test this inside the network (not done).
+- **Only-BG-B is noisy because of the "ship" default** (as in E015). E016 seeds: Only-BG-B 32.1, 24.1, 18.2, with "ship" answers on 31%, 43% and 63% of the images. The more a seed answers "ship", the lower its Only-BG-B. Only-BG-T is stable: 29.0, 26.7, 25.6.
+- On Mixed-Rand, the model names the background's class on 0.3% of images at 25% and 50% (E007 2.8%, E012 0.2%).
+- Every class has a BG-Gap near 0 at 25% (−0.2 to 0.7; deer 10.2 → 0.1).
+- Recognising the object alone improves as much as with E012: Only-FG 98.1 at 25% (E007 93.9, E012 98.4). For small objects: 86.8 → 96.8.
+- During training, at 25% the BG-Gap needs a few epochs to reach 0 (epoch 3: 0.9; epoch 15: 0.2). At 50% and 100% it is near 0 from epoch 3.
+
+**Conclusion.**
+- Random backgrounds on **25%** of training loads remove the BG-Gap as completely as on 100% (0.2 vs 0.1, no measurable difference). The cost on photos is about a quarter: −0.4 vs −1.5 points (small objects −0.5 vs −3.1).
+- The background does not have to be useless as a clue, only unreliable. When it matches the class in about 78% of loads, the model already stops letting it override the object.
+- The real background is still useful in natural photos. Keeping 75% real photos keeps most of that help.
+- **Limits:**
+  - 25% is the smallest share tested; the turning point may be lower.
+  - p was not chosen on validation. "25% is enough" is read from the test set, so we can say it holds here, not that 25% is the best value (D-023).

@@ -231,6 +231,21 @@ def closer():
         print(f'   {name}: mask energy of its own maps {100 * g.mask_energy.mean():.1f}%, of its average map '
               f'used for every image {100 * fixed:.1f}%; similarity of each map to the average map '
               f'{spearman(z, np.repeat(mean[None], len(z), 0)):.2f}')
+    centre = {}
+    for i, m in masks.items():
+        ys, xs = np.nonzero(m)
+        centre[i] = (np.hypot(ys.mean() - m.shape[0] / 2, xs.mean() - m.shape[1] / 2)
+                     / np.hypot(m.shape[0] / 2, m.shape[1] / 2) if len(xs) else 0)
+    centre = pd.Series(centre)
+    where = pd.qcut(centre, [0, 1 / 3, 2 / 3, 0.9, 1], labels=['central third', 'middle third', 'outer 67-90%',
+                                                                'furthest 10%'])
+    t = {}
+    for name, c in MODELS.items():
+        e = pd.concat([pd.read_csv(RUNS / f'{c}-s{s}' / 'gradcam.csv.gz').query('variant == "original"')
+                       .set_index('fg_id').mask_energy for s in SEEDS], axis=1).mean(axis=1)
+        t[name] = 100 * e.groupby(where.reindex(e.index)).mean()
+    print('   mask energy by distance of the object from the image centre (mean of seeds):')
+    print(pd.DataFrame(t).T.round(1).to_string())
 
     print('\n== 6. BG-Gap by how much the background colour changes from Mixed-Same to Mixed-Rand')
     colour = {}
