@@ -137,7 +137,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 | Background only (Only-BG-T) | 15.9 | 15.4 | 21.7 |
 | **BG-Gap** | **7.4** [6.2, 8.5] | **10.7** [9.4, 12.1] | **5.5** [4.5, 6.4] |
 
-- Our numbers match the paper (differences of 0.15 or less).
+- Our results show similar overall patterns to those reported by Xiao et al. (2021), although they do not match the published values exactly. For ResNet-50 V1, the differences are 0.7 percentage points for original-image accuracy, 1.9 points for Only-BG-T, and 1.4 points for BG-Gap..
 - ResNet-18 relies more on the background, as expected.
 - V2 relies less on the background, as expected. However, it did *better* on background-only images, not worse.
 - On Mixed-Next, about 23% of the mistakes named the background's class, twice the random level.
