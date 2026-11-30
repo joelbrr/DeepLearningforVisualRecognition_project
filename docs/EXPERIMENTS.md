@@ -147,7 +147,7 @@ Generated automatically from `results/experiments.csv`. Numbers can only be comp
 - Classes with small objects (insect, bird, fish) have larger BG-Gaps.
 
 **Conclusion.**
-- Our code works.
+- Our evaluation reproduces the main trends reported by Xiao et al. (2021), providing a reasonable starting point for our subsequent experiments. However, the numerical differences indicate that the reproduction is not exact.
 - Model size matters, so we use one model throughout (D-006).
 - V2 gets more information from the background alone, yet is less fooled by a wrong background. A possible reason, to test later: strong augmentation makes the model better at recognising the object itself.
 
