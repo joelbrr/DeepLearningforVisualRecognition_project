@@ -31,10 +31,13 @@ def variant_path(variant, label, fg_id, bg_id):
     return VARIANTS_ROOT / variant / 'val' / f'{label:02d}_{CLASSES[label]}' / f'{name}.JPEG'
 
 
-def plot(rows, manifest, path):
+def plot(rows, manifest, path, report=False):
+    """report=True draws the grid at its printed size (6.5 inches, the report's text width),
+    so it can be included without scaling."""
     cols = VARIANTS + ['mask']
-    fig, axes = plt.subplots(len(rows), len(cols), figsize=(1.6 * len(cols), 1.85 * len(rows)),
-                             facecolor='white', squeeze=False)
+    size = (6.5, 0.93 * len(rows) + 0.15) if report else (1.6 * len(cols), 1.85 * len(rows))
+    big, small = (7.5, 5.5) if report else (9, 7)
+    fig, axes = plt.subplots(len(rows), len(cols), figsize=size, facecolor='white', squeeze=False)
     for r, fg_id in enumerate(rows):
         m = manifest[manifest.fg_id == fg_id].set_index('variant')
         for c, col in enumerate(cols):
@@ -45,17 +48,22 @@ def plot(rows, manifest, path):
                 row = m.loc[col]
                 ax.imshow(Image.open(variant_path(col, int(row.label), fg_id, row.bg_id)))
                 if col in ('mixed_rand', 'mixed_next'):
-                    ax.set_xlabel(f'background: {CLASSES[int(row.bg_label)]}', fontsize=7)
+                    ax.set_xlabel(f"{'bg' if report else 'background'}: {CLASSES[int(row.bg_label)]}", fontsize=small, labelpad=1.5)
             ax.set_xticks([])
             ax.set_yticks([])
             for s in ax.spines.values():
                 s.set_visible(False)
             if r == 0:
-                ax.set_title(TITLES[col], fontsize=9)
+                ax.set_title(TITLES[col], fontsize=big, pad=3)
             if c == 0:
-                ax.set_ylabel(CLASSES[int(m.label.iloc[0])], fontsize=9)
-    fig.tight_layout()
-    fig.savefig(path, dpi=200)
+                ax.set_ylabel(CLASSES[int(m.label.iloc[0])], fontsize=big)
+    if report:
+        fig.tight_layout(pad=0.2, w_pad=0.15, h_pad=0.3)
+        for ext in ['pdf', 'png']:
+            fig.savefig(path.with_suffix(f'.{ext}'), dpi=300, bbox_inches='tight', pad_inches=0.02)
+    else:
+        fig.tight_layout()
+        fig.savefig(path, dpi=200)
     plt.close(fig)
     print(f'saved {path}')
 
@@ -76,6 +84,9 @@ def main(classes):
     OUT.mkdir(parents=True, exist_ok=True)
     plot(rows, manifest, OUT / 'rival10_variants_grid.png')
     plot(rows[:1], manifest, OUT / 'rival10_variants_example.png')
+    (OUT / 'report').mkdir(exist_ok=True)
+    plot(rows, manifest, OUT / 'report' / 'variants.pdf', report=True)
+    print(f'saved {OUT / "report" / "variants.pdf"} (+ .png), at printed size')
 
 
 if __name__ == '__main__':

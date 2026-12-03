@@ -22,3 +22,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Report: Overleaf is the master copy; local snapshot only (may hold RIVAL10 figures)
+report/
+
+# Report PDFs in the root (the figures contain RIVAL10 photos)
+/*.pdf

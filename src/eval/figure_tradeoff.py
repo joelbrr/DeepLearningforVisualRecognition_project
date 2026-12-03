@@ -45,7 +45,7 @@ def main():
         print(f'{MODELS[c][0]:24s} n={n}  original {stats.loc[c, ("acc_original", "mean")]:.1f}  '
               f'BG-Gap {stats.loc[c, ("bg_gap", "mean")]:.1f}')
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    fig, ax = plt.subplots(figsize=(4.8, 3.3))  # printed size: include without scaling
     line = [c for c in MODELS if MODELS[c][2] is not None and c in stats.index]
     if len(line) > 2:  # only once a middle share exists; two points would look like data
         ax.plot([stats.loc[c, ('acc_original', 'mean')] for c in line], [stats.loc[c, ('bg_gap', 'mean')] for c in line],
@@ -54,36 +54,36 @@ def main():
         label, colour, _ = MODELS[c]
         seeds = runs[runs.condition == c]
         x, y = stats.loc[c, ('acc_original', 'mean')], stats.loc[c, ('bg_gap', 'mean')]
-        ax.scatter(seeds.acc_original, seeds.bg_gap, s=10, color=colour, alpha=0.35, lw=0, zorder=2)
+        ax.scatter(seeds.acc_original, seeds.bg_gap, s=7, color=colour, alpha=0.35, lw=0, zorder=2)
         ax.errorbar(x, y, xerr=stats.loc[c, ('acc_original', 'std')], yerr=stats.loc[c, ('bg_gap', 'std')],
                     fmt='none', ecolor=colour, elinewidth=1, capsize=0, zorder=3)
-        ax.scatter(x, y, s=60, color=colour, edgecolor='white', linewidth=1.5, zorder=4)
+        ax.scatter(x, y, s=40, color=colour, edgecolor='white', linewidth=1.2, zorder=4)
         # label offset (dx, dy) and alignment; E016 and E017 nearly overlap, so they get leader lines
         dx, dy, ha, leader = LABELS.get(c, (0.12, 0, 'left', False))
-        ax.annotate(label, (x, y), xytext=(x + dx, y + dy), ha=ha, va='center', fontsize=8.5, color=INK,
+        ax.annotate(label, (x, y), xytext=(x + dx, y + dy), ha=ha, va='center', fontsize=7.5, color=INK,
                     arrowprops=dict(arrowstyle='-', color=MUTED, lw=0.6, shrinkA=2, shrinkB=5) if leader else None)
 
     ax.axhline(0, color=MUTED, lw=0.8, zorder=0)
-    ax.set_xlabel('Accuracy on original test images (%)', color=INK)
-    ax.set_ylabel('BG-Gap (points)\nMixed-Same − Mixed-Rand', color=INK)
+    ax.set_xlabel('Accuracy on original test images (%)', color=INK, fontsize=8)
+    ax.set_ylabel('BG-Gap (points)', color=INK, fontsize=8)
     ax.grid(color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for side in ['top', 'right']:
         ax.spines[side].set_visible(False)
     for side in ['left', 'bottom']:
         ax.spines[side].set_color(MUTED)
-    ax.tick_params(colors=MUTED, labelsize=8.5)
+    ax.tick_params(colors=MUTED, labelsize=7.5)
     ax.set_xlim(96.0, 100.0)
     ax.set_ylim(-0.6, 6.0)
-    ax.annotate('better', xy=(99.85, -0.35), xytext=(99.25, 0.55), fontsize=8, color=MUTED, ha='center',
+    ax.annotate('better', xy=(99.85, -0.35), xytext=(99.25, 0.55), fontsize=7.5, color=MUTED, ha='center',
                 arrowprops=dict(arrowstyle='->', color=MUTED, lw=0.8))
-    handles = [plt.Line2D([], [], marker='o', ls='', color=c, markersize=7, markeredgecolor='white')
+    handles = [plt.Line2D([], [], marker='o', ls='', color=c, markersize=6, markeredgecolor='white')
                for _, c in GROUPS]
-    ax.legend(handles, [g for g, _ in GROUPS], loc='upper center', bbox_to_anchor=(0.45, -0.16), ncol=2, fontsize=8, frameon=False)
-    ax.set_title('Protection against cost (RIVAL10 test, mean ± std over 3 seeds)', fontsize=10, color=INK, loc='left')
+    ax.legend(handles, [g for g, _ in GROUPS], loc='upper center', bbox_to_anchor=(0.45, -0.17), ncol=2, fontsize=7.5,
+              frameon=False, handletextpad=0.2, columnspacing=1.0)
     fig.tight_layout()
     for ext in ['png', 'pdf']:
-        fig.savefig(OUT / f'tradeoff.{ext}', dpi=200, bbox_inches='tight')
+        fig.savefig(OUT / f'tradeoff.{ext}', dpi=300, bbox_inches='tight', pad_inches=0.02)
     print(f'written to {(OUT / "tradeoff.png").relative_to(log.ROOT)} (+ .pdf)')
 
 

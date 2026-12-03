@@ -2,6 +2,7 @@
 
     python -m src.eval.figure_gradcam             # E007 and E012 (Iteration 8)
     python -m src.eval.figure_gradcam --e015      # adds E015 (gradient penalty), two extra rows
+    python -m src.eval.figure_gradcam --report    # rows 2-3, E007/E012, at printed size (figures/local/report/)
 
 Uses the seed-0 maps saved by src.eval.gradcam. Only images that E007 and E012 classify
 correctly. Each row is drawn at random (seed 0) from a fixed rule, so the examples are
@@ -60,9 +61,43 @@ def off_centre(fg_ids):
     return pd.Series(out)
 
 
+def report_figure(loaded, picks, rules):
+    """Compact version for the report, drawn at its printed size (include it without scaling):
+    rows 2 and 3 of the rule list, E007 and E012 only, 8-point text."""
+    rows = {'Large difference\n(top 5%)': picks['E007 looks more at the background'],
+            'Typical image': picks['Typical image']}
+    models = {'Baseline (E007)': loaded['E007 (baseline)'], 'Random backgrounds (E012)': loaded['E012 (random backgrounds)']}
+    t7 = loaded['E007 (baseline)'][0]
+    titles = ['Photo (object outlined)'] + list(models)
+    fig, axes = plt.subplots(len(rows), 3, figsize=(4.6, 3.25))
+    for r, (name, i) in enumerate(rows.items()):
+        fg_id, label = t7.fg_id[i], t7.label[i]
+        img = np.array(Image.open(VARIANTS_ROOT / 'original' / 'val' / f'{label:02d}_{CLASSES[label]}' / f'{fg_id}.JPEG'))
+        mask = load_mask(RAW_ROOT / 'test' / 'entire_object_masks' / f'{fg_id}.JPEG')
+        for c, ax in enumerate(axes[r]):
+            ax.imshow(img)
+            if c > 0:
+                table, maps = list(models.values())[c - 1]
+                ax.imshow(upsample(maps[i]), cmap='jet', alpha=0.45, vmin=0, vmax=1)
+                ax.text(0.03, 0.04, f'{100 * table.mask_energy[i]:.0f}% on object', transform=ax.transAxes,
+                        fontsize=7, va='bottom', bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.85))
+            ax.contour(mask, levels=[0.5], colors='white', linewidths=0.8)
+            ax.set_xticks([]); ax.set_yticks([])
+            if r == 0:
+                ax.set_title(titles[c], fontsize=8)
+        axes[r, 0].set_ylabel(f'{name}\n{CLASSES[label]}', fontsize=8)
+    fig.tight_layout(pad=0.3, w_pad=0.3, h_pad=0.4)
+    out = OUT / 'report'
+    out.mkdir(parents=True, exist_ok=True)
+    for ext in ['pdf', 'png']:
+        fig.savefig(out / f'gradcam.{ext}', dpi=300, bbox_inches='tight', pad_inches=0.02)
+    print(f'written to {(out / "gradcam.pdf").relative_to(log.ROOT)} (+ .png)')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--e015', action='store_true', help='add E015 and rows 4-5')
+    ap.add_argument('--report', action='store_true', help='compact E007/E012 version at printed size')
     args = ap.parse_args()
     models = {**MODELS, **E015} if args.e015 else MODELS
     loaded = {name: load(run) for name, run in models.items()}
@@ -86,6 +121,8 @@ def main():
     picks = {name: int(rng.choice(np.flatnonzero(rule))) for name, rule in rules.items()}
     for name, i in picks.items():
         print(f'{name}: {rules[name].sum()} candidates; picked {t7.fg_id[i]} ({CLASSES[t7.label[i]]})')
+    if args.report:
+        return report_figure(loaded, picks, rules)
 
     n_rows = len(picks) + (1 if args.e015 else 0)
     fig, axes = plt.subplots(n_rows, len(models) + 1, figsize=(3 * (len(models) + 1), 3.1 * n_rows))

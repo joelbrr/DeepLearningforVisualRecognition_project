@@ -1,6 +1,7 @@
 """Figure: the silhouette drawn by the second output (E014, D-022) next to the real one.
 
     python -m src.eval.figure_silhouette [run_id]
+    python -m src.eval.figure_silhouette --report    # 2 rows, 3 columns, at printed size (figures/local/report/)
 
 Uses results/runs/<run_id>/silhouette.npz, written by src.train.train (validation images).
 The second output draws on the 7 x 7 grid of the last block: for each cell, the share of
@@ -36,7 +37,37 @@ def real_silhouette(mask):
     return F.adaptive_avg_pool2d(torch.tensor(mask, dtype=torch.float32)[None, None], 7)[0, 0].numpy()
 
 
-def main(run):
+def report_figure(table, masks, real, drawn, picks):
+    """Compact version for the report, drawn at its printed size (include it without scaling):
+    the typical (median) and poor (90th percentile) rows; photo, real and drawn silhouette."""
+    rows = {'Typical\n(median error)': picks['Typical (median)'], 'Poor\n(90th percentile)': picks['Poor (90th percentile)']}
+    fig, axes = plt.subplots(len(rows), 3, figsize=(4.0, 2.9))
+    for r, (name, i) in enumerate(rows.items()):
+        img = np.array(Image.open(RAW_ROOT / 'train' / 'ordinary' / f'{table.image_id[i]}.JPEG').convert('RGB'))
+        ax = axes[r]
+        ax[0].imshow(img)
+        ax[0].contour(masks[i], levels=[0.5], colors='yellow', linewidths=0.8)
+        ax[0].set_ylabel(f'{name}\n{CLASSES[table.label[i]]}, error {table.error[i]:.2f}', fontsize=8)
+        ax[1].imshow(real[i], cmap='gray', vmin=0, vmax=1)
+        ax[2].imshow(drawn[i], cmap='gray', vmin=0, vmax=1)
+        for a in ax:
+            a.set_xticks([]); a.set_yticks([])
+        for a in ax[1:]:  # grid lines between the 7 x 7 cells
+            a.set_xticks(np.arange(-0.5, 7, 1), minor=True)
+            a.set_yticks(np.arange(-0.5, 7, 1), minor=True)
+            a.grid(which='minor', color='tab:blue', linewidth=0.3)
+            a.tick_params(which='minor', length=0)
+    for a, title in zip(axes[0], ['Photo (outlined)', 'True 7×7', 'Predicted (E014)']):
+        a.set_title(title, fontsize=8)
+    fig.tight_layout(pad=0.3, w_pad=0.3, h_pad=0.4)
+    out = OUT / 'report'
+    out.mkdir(parents=True, exist_ok=True)
+    for ext in ['pdf', 'png']:
+        fig.savefig(out / f'silhouettes.{ext}', dpi=300, bbox_inches='tight', pad_inches=0.02)
+    print(f'written to {(out / "silhouettes.pdf").relative_to(log.ROOT)} (+ .png)')
+
+
+def main(run, report=False):
     saved = np.load(RUNS / run / 'silhouette.npz')
     drawn = saved['pred'].astype(np.float32)
     split = pd.read_csv(log.ROOT / 'results' / 'rival10_split.csv').set_index('image_id')
@@ -54,6 +85,8 @@ def main(run):
 
     candidates = table[table.area.between(0.15, 0.7)]
     picks = {name: (candidates.error - candidates.error.quantile(q / 100)).abs().idxmin() for name, q in ROWS.items()}
+    if report:
+        return report_figure(table, masks, real, drawn, picks)
 
     fig, axes = plt.subplots(len(picks), 4, figsize=(11, 2.9 * len(picks)))
     for row, (name, i) in enumerate(picks.items()):
@@ -89,4 +122,5 @@ def main(run):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'E014-rn50-ft-seg-s0-rerun')
+    args = [a for a in sys.argv[1:] if a != '--report']
+    main(args[0] if args else 'E014-rn50-ft-seg-s0-rerun', report='--report' in sys.argv)

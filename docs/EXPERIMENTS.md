@@ -196,6 +196,7 @@ Compared with what we expected:
 - ✗ Accuracy on original images is below 95% with the paper's reading. Many answers are a *different* ImageNet class of the same kind (for example, another cat breed), which does not count. With the second reading it is about 99%.
 - ✓ The BG-Gap is clearly positive (7.0 for ResNet-50 V1).
 - ✓ When the model is wrong on Mixed-Next, it almost always names the background's class (95% for ResNet-50 V1; random would be 11%).
+  - *Checked later (2026-12-03):* with the paper's reading this share rests on very few errors, because most wrong answers are ImageNet classes outside our 10 and are not counted: 22, 38 and 36 errors for ResNet-50 V1, ResNet-18 and V2. With the second reading: 57% of 374, 54% of 459 and 72% of 248 errors. These are more reliable, and comparable to the fine-tuned E007 (59%).
 - Partly ✓ for the order between models:
   - ResNet-18 relies more on the background than ResNet-50 (a real difference).
   - V2 is *not* clearly below V1: the interval includes 0.
