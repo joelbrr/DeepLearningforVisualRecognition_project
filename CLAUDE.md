@@ -3,7 +3,7 @@
 Course project, Deep Learning for Visual Recognition (Aarhus). Report due 4 December.
 
 ## Read first
-- `CLAUDE/CONTEXT.md` — research question, course constraints, metrics, iteration protocol, backlog.
+- `CLAUDE/CONTEXT.md` (local only, not in the repository) — research question, course constraints, metrics, iteration protocol, backlog.
 - `docs/DECISIONS.md` — every non-experimental choice + the facts (F-xx) behind it.
 - `docs/EXPERIMENTS.md` — iteration log; its results table is generated from `results/experiments.csv`.
 

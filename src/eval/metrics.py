@@ -1,4 +1,4 @@
-"""Background-reliance metrics (CONTEXT.md section 5), from per-image predictions.
+"""Background-reliance metrics (defined in docs/EXPERIMENTS.md, "How we measure"), from per-image predictions.
 
 `preds` is a DataFrame with one row per (variant, image) and columns
     variant, fg_id, label, pred  [, bg_label]

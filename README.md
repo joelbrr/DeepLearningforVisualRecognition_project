@@ -6,7 +6,6 @@ variants of Xiao et al. (2021), *Noise or Signal: The Role of Image Backgrounds 
 Object Recognition*, and the same variants built from RIVAL10, and test which training
 interventions reduce that reliance.
 
-- Project brief: [`CLAUDE/CONTEXT.md`](CLAUDE/CONTEXT.md)
 - Experiment log and results: [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) · raw numbers in [`results/experiments.csv`](results/experiments.csv)
 - Decisions and their reasons: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
@@ -77,4 +76,4 @@ We used Claude (Anthropic) through Claude Code as an assistant:
 - **Method:** it suggested options when we planned experiments; we made the choices, recorded in `docs/DECISIONS.md`.
 - **Writing:** it drafted the experiment and decision logs in `docs/` and gave feedback on our report draft.
 
-The instructions we gave it are in [`CLAUDE.md`](CLAUDE.md) and [`CLAUDE/CONTEXT.md`](CLAUDE/CONTEXT.md).
+The working instructions we gave it are in [`CLAUDE.md`](CLAUDE.md).

@@ -28,3 +28,6 @@ report/
 
 # Report PDFs in the root (the figures contain RIVAL10 photos)
 /*.pdf
+
+# Early project brief: kept locally, not in the repository (outdated; current state is in docs/)
+CLAUDE/CONTEXT.md
